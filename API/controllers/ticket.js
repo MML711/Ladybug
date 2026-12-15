@@ -1,4 +1,5 @@
 import pool from "../connect.js";
+import { MANAGER_ROLES } from "../roles.js";
 
 export const createTicket = async (req, res) => {
   const { projectId } = req.params;
@@ -81,18 +82,28 @@ export const updateTicket = async (req, res) => {
   }
 };
 
+// The ticket's author, an admin or a project manager can delete it.
 export const deleteTicket = async (req, res) => {
   const { ticketId } = req.params;
 
   try {
     // Its assignments, comments and history are deleted with it
     // (ON DELETE CASCADE in db/schema.sql).
-    const { rowCount } = await pool.query("DELETE FROM tickets WHERE id = $1", [
-      ticketId,
-    ]);
+    const { rowCount } = await pool.query(
+      `DELETE FROM tickets
+       WHERE id = $1
+         AND (author_id = $2
+              OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = ANY($3)))`,
+      [ticketId, req.user, MANAGER_ROLES]
+    );
 
     if (rowCount === 0) {
-      return res.status(404).json({ msg: "Ticket not found" });
+      const found = await pool.query("SELECT 1 FROM tickets WHERE id = $1", [
+        ticketId,
+      ]);
+      return found.rowCount === 0
+        ? res.status(404).json({ msg: "Ticket not found" })
+        : res.status(403).json({ msg: "You can only delete your own tickets" });
     }
 
     res.json({ msg: `Ticket ${ticketId} deleted` });

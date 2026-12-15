@@ -1,4 +1,5 @@
 import pool from "../connect.js";
+import { MANAGER_ROLES } from "../roles.js";
 
 export const createComment = async (req, res) => {
   const { ticketId } = req.params;
@@ -58,7 +59,7 @@ export const updateComment = async (req, res) => {
   }
 };
 
-// The comment's author or an admin can delete it.
+// The comment's author, an admin or a project manager can delete it.
 export const deleteComment = async (req, res) => {
   const { commentId } = req.params;
 
@@ -67,14 +68,17 @@ export const deleteComment = async (req, res) => {
       `DELETE FROM comments
        WHERE id = $1
          AND (author_id = $2
-              OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = 'admin'))`,
-      [commentId, req.user]
+              OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = ANY($3)))`,
+      [commentId, req.user, MANAGER_ROLES]
     );
 
     if (rowCount === 0) {
-      return res
-        .status(403)
-        .json({ msg: "You can only delete your own comments" });
+      const found = await pool.query("SELECT 1 FROM comments WHERE id = $1", [
+        commentId,
+      ]);
+      return found.rowCount === 0
+        ? res.status(404).json({ msg: "Comment not found" })
+        : res.status(403).json({ msg: "You can only delete your own comments" });
     }
 
     res.json({ msg: `Comment ${commentId} deleted` });

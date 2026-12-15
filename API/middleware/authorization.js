@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import pool from "../connect.js";
+import { MANAGER_ROLES } from "../roles.js";
 
 dotenv.config();
 
@@ -47,3 +48,6 @@ export const requireRole =
       res.status(500).json({ msg: "Could not check your permissions" });
     }
   };
+
+// For routes that only admins and project managers may use.
+export const managersOnly = requireRole(...MANAGER_ROLES);

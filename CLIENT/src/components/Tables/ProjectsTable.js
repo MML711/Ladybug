@@ -24,9 +24,11 @@ import {
 import { Link } from "react-router-dom";
 
 import API from "../../utils/API";
+import { isManager } from "../../utils/currentUser";
 import UsersCell from "./UsersCell";
 
 const ProjectsTable = () => {
+  const canManage = isManager();
   const [projects, setProjects] = useState([]);
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
@@ -109,15 +111,18 @@ const ProjectsTable = () => {
 
   const deleteProject = async (projectId) => {
     try {
-      await API.deleteProject(projectId);
-      await API.getProjects().then((json) => {
-        setProjects(json);
-      });
+      const response = await API.deleteProject(projectId);
+
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't delete the project");
+        return;
+      }
+
+      setProjects(await API.getProjects());
     } catch (err) {
       console.log(err);
     }
-
-    console.log("Project deleted");
   };
 
   const projectData = useMemo(() => {
@@ -139,9 +144,11 @@ const ProjectsTable = () => {
             <Row className="ml-2 align-items-center">
               <h3 className="mb-0">Projects</h3>
               <div className="col text-right">
-                <Button color="primary" onClick={toggleNewProject} size="sm">
-                  New Project
-                </Button>
+                {canManage && (
+                  <Button color="primary" onClick={toggleNewProject} size="sm">
+                    New Project
+                  </Button>
+                )}
 
                 <Modal isOpen={isNewProjectOpen} toggle={toggleNewProject}>
                   <Container className="m-4 align-self-center" fluid>
@@ -195,33 +202,35 @@ const ProjectsTable = () => {
                       />
                     </td>
                     <td className="text-right">
-                      <UncontrolledDropdown>
-                        <DropdownToggle
-                          className="btn-icon-only text-light"
-                          role="button"
-                          size="sm"
-                          color=""
-                          id={project.id}
-                          onClick={(e) => setProjectId(e)}
-                        >
-                          <i className="fas fa-ellipsis-v" />
-                        </DropdownToggle>
-                        <DropdownMenu className="dropdown-menu-arrow" right>
-                          <DropdownItem
+                      {canManage && (
+                        <UncontrolledDropdown>
+                          <DropdownToggle
+                            className="btn-icon-only text-light"
+                            role="button"
+                            size="sm"
+                            color=""
                             id={project.id}
-                            onClick={toggleEditProject}
+                            onClick={(e) => setProjectId(e)}
                           >
-                            Edit Project
-                          </DropdownItem>
-                          <DropdownItem
-                            onClick={() => {
-                              deleteProject(project.id);
-                            }}
-                          >
-                            Delete Project
-                          </DropdownItem>
-                        </DropdownMenu>
-                      </UncontrolledDropdown>
+                            <i className="fas fa-ellipsis-v" />
+                          </DropdownToggle>
+                          <DropdownMenu className="dropdown-menu-arrow" right>
+                            <DropdownItem
+                              id={project.id}
+                              onClick={toggleEditProject}
+                            >
+                              Edit Project
+                            </DropdownItem>
+                            <DropdownItem
+                              onClick={() => {
+                                deleteProject(project.id);
+                              }}
+                            >
+                              Delete Project
+                            </DropdownItem>
+                          </DropdownMenu>
+                        </UncontrolledDropdown>
+                      )}
                     </td>
                   </tr>
                 );

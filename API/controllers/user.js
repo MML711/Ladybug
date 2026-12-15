@@ -1,6 +1,6 @@
 import pool from "../connect.js";
 
-const ROLES = ["admin", "project manager", "developer"];
+import { ROLES } from "../roles.js";
 
 export const getAll = async (req, res) => {
   try {
