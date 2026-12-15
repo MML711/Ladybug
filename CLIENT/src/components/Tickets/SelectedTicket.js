@@ -31,7 +31,13 @@ export default function SelectedTicket({
 
   const deleteComment = async (commentId) => {
     try {
-      await API.deleteComment(selectedTicket.id, commentId);
+      const response = await API.deleteComment(selectedTicket.id, commentId);
+
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't delete the comment");
+        return;
+      }
 
       const comments = await API.getTicketComments(selectedTicket.id);
       setComments(comments);
