@@ -11,9 +11,6 @@ const devConfig = {
   database: process.env.PG_DATABASE,
   password: process.env.PG_PASSWORD,
   port: process.env.PG_PORT,
-  max: 20,
-  connectionTimeoutMillis: 0,
-  idleTimeoutMillis: 0,
 };
 
 const proConfig = {
@@ -23,15 +20,18 @@ const proConfig = {
   },
 };
 
-const pool = new Pool(
-  process.env.NODE_ENV === "production" ? proConfig : devConfig
-);
+const pool = new Pool({
+  ...(process.env.NODE_ENV === "production" ? proConfig : devConfig),
+  max: 20,
+  // If every connection is busy, fail the request after 5 seconds
+  // instead of waiting forever.
+  connectionTimeoutMillis: 5000,
+});
 
-// the pool will emit an error on behalf of any idle clients
-// it contains if a backend error or network partition happens
-pool.on("error", (err, client) => {
-  console.error("Unexpected error on idle client", err);
-  process.exit(-1);
+// An idle connection can drop, for example when the database restarts.
+// The pool discards it and opens a new one when needed, so just log it.
+pool.on("error", (err) => {
+  console.error("Idle database connection error:", err.message);
 });
 
 export default pool;

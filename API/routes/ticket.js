@@ -14,14 +14,16 @@ const router = express.Router();
 // Matches route with "/api/tickets/"
 router.route("/").get(authorization, getUserTickets);
 
+// Matches route with "/api/tickets/:projectId"
 router
   .route("/:projectId")
   .post(authorization, createTicket)
-  .get(getProjectTickets);
+  .get(authorization, getProjectTickets);
 
+// Matches route with "/api/tickets/:projectId/:ticketId"
 router
   .route("/:projectId/:ticketId")
-  .get(getTicket)
+  .get(authorization, getTicket)
   .put(authorization, updateTicket)
   .delete(authorization, deleteTicket);
 

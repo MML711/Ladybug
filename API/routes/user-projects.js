@@ -3,12 +3,11 @@ import {
   assignUser,
   getProjectUsers,
   removeAllUsers,
+  removeUser,
 } from "../controllers/user-project.js";
 import { authorization } from "../middleware/authorization.js";
 
 const router = express.Router();
-// Matches route with "/api/userProjects/"
-router.route("/");
 
 // Matches route with "/api/userProjects/:projectId"
 router
@@ -17,7 +16,7 @@ router
   .get(authorization, getProjectUsers)
   .delete(authorization, removeAllUsers);
 
-// Matches route with "/api/userprojects/:projectId/:userId"
-router.route("/:projectId/:userId").delete(authorization, removeAllUsers);
+// Matches route with "/api/userProjects/:projectId/:userId"
+router.route("/:projectId/:userId").delete(authorization, removeUser);
 
 export default router;
