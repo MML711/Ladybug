@@ -28,7 +28,7 @@ It is built with React on the front end, and Node.js, Express and PostgreSQL on 
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
 - **Dashboard**: a list of all projects, plus pie charts of your own tickets by type, priority and status.
 - **My tickets**: every ticket you have opened, across all projects, with how long each has been outstanding.
-- **Profile**: view your details and upload a profile photo (stored in Firebase Storage).
+- **Profile**: view your details and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage). Until then, your initials are shown.
 - **Administration**: admins can edit any user's details and role, and remove users.
 
 ## Roles and permissions
@@ -245,7 +245,7 @@ All endpoints are under `/api`. Every endpoint except sign-up and login needs th
 | POST   | `/auth/login` | Log in; returns a token and the user's role |
 | GET    | `/users` | List all users |
 | GET    | `/users/:id` | The signed-in user's profile (the token decides which user) |
-| PATCH  | `/users/:id` | Update the signed-in user's profile photo |
+| PATCH  | `/users/:id` | Update the signed-in user's profile photo (only a Firebase Storage link is accepted) |
 | PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
 | DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
 | GET    | `/projects` | List all projects |

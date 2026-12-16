@@ -63,8 +63,6 @@ const Register = (props) => {
       password: values.password,
       // Stored in international format, e.g. +48512345678
       phone: parsePhoneNumber(values.phone, "PL").number,
-      photo:
-        "https://creazilla-store.fra1.digitaloceanspaces.com/cliparts/3514977/dog-logo-mascot-clipart-md.png",
     });
 
     if (response.ok) {

@@ -238,7 +238,7 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(pic),
-    }).then((res) => res.json());
+    });
   },
   deleteProject: function (projectId) {
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/projects/${projectId}`, {

@@ -30,14 +30,18 @@ import {
   Col,
   Modal,
   ModalHeader,
+  ModalBody,
 } from "reactstrap";
 // core components
 import UserHeader from "components/Headers/UserHeader.js";
-import { useEffect, useState } from "react";
+import Avatar from "components/Avatar";
+import { useContext, useEffect, useState } from "react";
+import { AuthContext } from "context/AuthContext";
 import API from "utils/API";
 import UpdatePhoto from "components/Forms/UpdatePhoto";
 
 const Profile = () => {
+  const { setValues: setNavbarUser } = useContext(AuthContext);
   const [values, setValues] = useState({});
   const [isEditPhotoOpen, setIsEditPhotoOpen] = useState(false);
 
@@ -52,8 +56,8 @@ const Profile = () => {
 
         setValues(profile);
       } catch (err) {
-        if (!DOMException) {
-          console.log(err);
+        if (err.name !== "AbortError") {
+          console.error("Couldn't load the profile:", err);
         }
       }
     };
@@ -65,9 +69,11 @@ const Profile = () => {
     };
   }, []);
 
-  console.log(values);
-
- 
+  // Show the new picture here and in the navbar straight away.
+  const onPhotoUploaded = (url) => {
+    setValues((current) => ({ ...current, profile_picture: url }));
+    setNavbarUser(values.first_name, values.last_name, url);
+  };
 
   return (
     <>
@@ -78,43 +84,45 @@ const Profile = () => {
           <Col className="order-xl-1" xl="10">
             <Card className="bg-secondary shadow">
               <CardHeader className="bg-white border-0">
-                <Row className="justify-content-center">
-                  <h3 className="mb-0">My account</h3>
-                  <Col className="order-lg-2" lg="3">
-                    <div className="card-profile-image">
-                      <a href="#pablo" onClick={(e) => e.preventDefault()}>
-                        <img
-                          alt="..."
-                          className="rounded-circle"
-                          src={values.profile_picture}
-                        />
-                      </a>
+                <Row className="align-items-center">
+                  <Col className="d-flex align-items-center">
+                    <Avatar
+                      size="xl"
+                      src={values.profile_picture}
+                      firstName={values.first_name}
+                      lastName={values.last_name}
+                    />
+                    <div className="ml-4">
+                      <h3 className="mb-0">
+                        {values.first_name} {values.last_name}
+                      </h3>
+                      <span className="text-muted text-capitalize">
+                        {values.user_authority}
+                      </span>
                     </div>
                   </Col>
-                  <Col className="text-right">
-                    <Button
-                      color="info"
-                      href="#pablo"
-                      onClick={toggleNewPhoto}
-                    >
+                  <Col xs="auto">
+                    <Button color="info" onClick={toggleNewPhoto}>
                       Edit photo
                     </Button>
                   </Col>
-                  {isEditPhotoOpen && (
-                    <Modal isOpen={isEditPhotoOpen} toggle={toggleNewPhoto}>
-                      <Container className="m-4 align-self-center" fluid>
-                        <ModalHeader toggle={toggleNewPhoto}>
-                          Add New Photo
-                        </ModalHeader>
-                        {/* <CreateProject
-                          toggle={toggleNewPhoto}
-                          setProjects={setProjects}
-                        /> */}
-                        <UpdatePhoto toggle={toggleNewPhoto} pic={values.profile_picture} />
-                      </Container>
-                    </Modal>
-                  )}
                 </Row>
+                <Modal isOpen={isEditPhotoOpen} toggle={toggleNewPhoto} centered>
+                  <ModalHeader toggle={toggleNewPhoto}>
+                    Change your photo
+                  </ModalHeader>
+                  <ModalBody>
+                    {isEditPhotoOpen && (
+                      <UpdatePhoto
+                        toggle={toggleNewPhoto}
+                        currentPicture={values.profile_picture}
+                        firstName={values.first_name}
+                        lastName={values.last_name}
+                        onUploaded={onPhotoUploaded}
+                      />
+                    )}
+                  </ModalBody>
+                </Modal>
               </CardHeader>
               <CardBody>
                 <Form>

@@ -1,82 +1,119 @@
-import { useState } from "react";
-import { Button, Container, Row, Form } from "reactstrap";
-import moment from "moment";
-import API from "utils/API";
-import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
+import { useEffect, useState } from "react";
+import { Alert, Button } from "reactstrap";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { storage } from "../../firebase";
+import API from "utils/API";
+import Avatar from "components/Avatar";
 
-const UpdatePhoto = (props) => {
+// The Firebase Storage rules for Images/ refuse other file types, and will
+// refuse files of 5 MB or more. Checking here gives a clear message instead.
+const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+const MAX_SIZE_MB = 5;
+
+const UpdatePhoto = ({ toggle, currentPicture, firstName, lastName, onUploaded }) => {
   const [file, setFile] = useState(null);
-  const [clicked, setClicked] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
 
-  async function submit(event) {
-    event.preventDefault();
+  // Free the preview's memory when it's replaced or the dialog closes.
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
 
-    setClicked(true);
+  const choose = (event) => {
+    const chosen = event.target.files[0];
+    event.target.value = ""; // lets the same file be chosen again after an error
+    setError("");
 
-    if (file) {
-      try {
-        const storageRef = ref(
-          storage,
-          `Images/${moment(Date.now()).format("YY-MM-DD HH:mm:ss")}`
-        );
-
-        await uploadBytesResumable(storageRef, file).then(() => {
-          getDownloadURL(storageRef).then(async (downloadURL) => {
-            console.log("downloadURL: " + downloadURL);
-            try {
-              await API.updatePic({pic: downloadURL});
-            } catch (err) {
-              console.log(err);
-            }
-
-            setClicked(false);
-          });
-        });
-      } catch (err) {
-        console.log(err);
-      }
+    if (!chosen) return;
+    if (!ALLOWED_TYPES.includes(chosen.type)) {
+      setError("Please choose a PNG, JPEG, GIF or WebP image.");
+      return;
+    }
+    if (chosen.size > MAX_SIZE_MB * 1024 * 1024) {
+      setError(`Please choose an image smaller than ${MAX_SIZE_MB} MB.`);
+      return;
     }
 
-    setFile(null);
-    props.toggle();
-  }
+    setFile(chosen);
+    setPreview(URL.createObjectURL(chosen));
+  };
+
+  const save = async () => {
+    if (!file) {
+      setError("Please choose a picture first.");
+      return;
+    }
+
+    setUploading(true);
+    setError("");
+
+    try {
+      // A random name, so two uploads can never clash.
+      const extension = file.type.split("/")[1];
+      const storageRef = ref(storage, `Images/${crypto.randomUUID()}.${extension}`);
+
+      await uploadBytes(storageRef, file, { contentType: file.type });
+      const url = await getDownloadURL(storageRef);
+
+      const response = await API.updatePic({ pic: url });
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        throw new Error(msg || "Couldn't save your new photo.");
+      }
+
+      onUploaded(url);
+      toggle();
+    } catch (err) {
+      console.error("Photo upload failed:", err);
+      setError(
+        err.code?.startsWith("storage/")
+          ? "The upload failed. Please try again."
+          : err.message
+      );
+      setUploading(false);
+    }
+  };
 
   return (
-    <Container style={{ width: "250px", height: "350px" }} fluid>
-      <Form onSubmit={submit}>
-        <Row>
-          <label htmlFor="add">
-            <div className="imgContainer">
-              <img
-                src={file ? URL.createObjectURL(file) : props.pic}
-                alt=""
-                style={{ width: "80%", height: "80%" }}
-              />
-              <i className="ni ni-cloud-upload-96" style={{ zIndex: 2 }}></i>
-            </div>
-          </label>
+    <div className="text-center">
+      <Avatar
+        size="xl"
+        src={preview || currentPicture}
+        firstName={firstName}
+        lastName={lastName}
+      />
+
+      <div className="mt-4">
+        <label className="btn btn-outline-primary btn-sm mb-0">
+          Choose a picture
           <input
             type="file"
-            id="add"
-            style={{ display: "none" }}
-            onChange={(e) => setFile(e.target.files[0])}
+            accept={ALLOWED_TYPES.join(",")}
+            onChange={choose}
+            disabled={uploading}
+            hidden
           />
-          {/* <div className="card-profile-image">
-            <img
-              alt="..."
-              // className="rounded-circle"
-              style={{ width: "200px", height: "240px", objectFit: "cover" }}
-              src={require("../../assets/img/theme/team-4-800x800.jpg")}
-            />
-          </div> */}
-        </Row>
-        {!file && clicked && <p>Please upload a picture</p>}
-        <Button className="fixed-bottom" color="success" type="submit">
-          Update
+        </label>
+        <p className="text-muted small mt-2 mb-0">
+          PNG, JPEG, GIF or WebP, up to {MAX_SIZE_MB} MB.
+        </p>
+      </div>
+
+      {error && (
+        <Alert color="danger" className="mt-3 mb-0 py-2">
+          {error}
+        </Alert>
+      )}
+
+      <div className="mt-4">
+        <Button color="secondary" onClick={toggle} disabled={uploading}>
+          Cancel
         </Button>
-      </Form>
-    </Container>
+        <Button color="success" onClick={save} disabled={!file || uploading}>
+          {uploading ? "Saving…" : "Save photo"}
+        </Button>
+      </div>
+    </div>
   );
 };
 

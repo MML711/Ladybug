@@ -35,9 +35,19 @@ export const getUser = async (req, res) => {
   }
 };
 
-// Updates the signed-in user's own profile picture.
+// Updates the signed-in user's own profile picture. Only pictures uploaded to
+// Firebase Storage are accepted, so a profile can't point at any other site.
 export const updatePic = async (req, res) => {
   const { pic } = req.body;
+
+  if (
+    typeof pic !== "string" ||
+    !pic.startsWith("https://firebasestorage.googleapis.com/")
+  ) {
+    return res
+      .status(400)
+      .json({ msg: "The picture must be uploaded through the app" });
+  }
 
   try {
     await pool.query("UPDATE users SET profile_picture = $1 WHERE id = $2", [

@@ -18,6 +18,7 @@
 import { AuthContext } from "context/AuthContext";
 import { useContext } from "react";
 import { Link } from "react-router-dom";
+import Avatar from "components/Avatar";
 // reactstrap components
 import { 
   UncontrolledDropdown,
@@ -57,12 +58,12 @@ const AdminNavbar = (props) => {
               {/* <DropdownToggle className="pr-0" nav> */}
               <Link className="text-white" to="/user-profile">
                 <Media className="align-items-center">
-                  <span className="avatar avatar-sm rounded-circle">
-                    <img
-                      alt="..."
-                      src={userValue?.profile_picture || "https://creazilla-store.fra1.digitaloceanspaces.com/cliparts/3514977/dog-logo-mascot-clipart-md.png"}
-                    />
-                  </span>
+                  <Avatar
+                    size="sm"
+                    src={userValue?.profile_picture}
+                    firstName={userValue?.first_name}
+                    lastName={userValue?.last_name}
+                  />
                   <Media className="ml-2 d-none d-lg-block">
                     <span className="mb-0 text-sm font-weight-bold">
                       {userValue?.first_name} {userValue?.last_name}
