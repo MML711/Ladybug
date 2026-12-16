@@ -301,7 +301,7 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(payload),
-    }).then((res) => res.json());
+    });
   },
 };
 

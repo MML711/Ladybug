@@ -6,8 +6,8 @@ import "./Tables.css";
 // core components
 import Header from "components/Headers/Header.js";
 
-import parsePhoneNumber, { AsYouType } from "libphonenumber-js";
 import API from "../utils/API";
+import { formatPhone, isValidPhone, toStoredPhone } from "../utils/phone";
 
 // reactstrap components
 import {
@@ -48,13 +48,11 @@ const Administration = () => {
     const [allDevs, setAllDevs] = useState([]);
     const [selectedDev, setSelectedDev] = useState(NO_USER);
     const [values, setValues] = useState({});
-  
-    //phone number client format handling
-    const asYouType = new AsYouType("PL");
-    const parseDigits = (string) => (string.match(/\d+/g) || []).join("");
-  
+
+    // The form starts with the selected person's details, the phone number
+    // written out for reading ("+48 512 345 678").
     useEffect(() => {
-      setValues(selectedDev);
+      setValues({ ...selectedDev, phone: formatPhone(selectedDev.phone) });
     }, [selectedDev]);
   
     useEffect(() => {
@@ -66,12 +64,12 @@ const Administration = () => {
   
           setAllDevs(organization);
         } catch (err) {
-          if (!DOMException) {
-            console.log(err);
+          if (err.name !== "AbortError") {
+            console.error("Couldn't load the users:", err);
           }
         }
       };
-  
+
       fetchOrganization();
   
       return () => {
@@ -111,38 +109,59 @@ const Administration = () => {
       setValues({ ...values, [name]: value });
     };
   
+    // Same rules as sign-up. The API checks the names, email and role again.
+    const validate = () => {
+      if (!values.first_name?.trim() || !values.last_name?.trim()) {
+        return "First and last name are required";
+      }
+      if (!/^\S+@\S+\.\S+$/.test(values.email?.trim() || "")) {
+        return "Enter a valid email address";
+      }
+      if (values.phone && !isValidPhone(values.phone)) {
+        return "Enter a valid phone number, e.g. +48 512 345 678";
+      }
+      return null;
+    };
+
     const handleSubmit = async (e) => {
       e.preventDefault();
-  
-      //TODO: add validation, especially for phone number
-  
-      const formattedValues = {
-        id: values.id,
-        first_name: values.first_name,
-        last_name: values.last_name,
-        phone: parsePhoneNumber(values.phone, "PL").number,
-        email: values.email,
+
+      const error = validate();
+      if (error) {
+        toast.error(error, TOAST_OPTIONS);
+        return;
+      }
+
+      const changes = {
+        first_name: values.first_name.trim(),
+        last_name: values.last_name.trim(),
+        phone: values.phone ? toStoredPhone(values.phone) : null,
+        email: values.email.trim(),
         user_authority: values.user_authority,
       };
-  
+
       try {
-        await API.updateUser(selectedDev.id, formattedValues);
-  
-        toast.success("User information updated", {
-          position: "top-right",
-          autoClose: 5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-        });
-  
+        const response = await API.updateUser(selectedDev.id, changes);
+
+        if (!response.ok) {
+          const { msg } = await response.json().catch(() => ({}));
+          toast.error(msg || "Couldn't save the changes", TOAST_OPTIONS);
+          return;
+        }
+
+        toast.success(
+          `Saved ${changes.first_name} ${changes.last_name}'s details`,
+          TOAST_OPTIONS
+        );
+
+        // Show the saved details, as the API stored them.
         const organization = await API.getUsers();
         setAllDevs(organization);
-        setSelectedDev(selectedDev);
+        setSelectedDev(
+          organization.find((user) => user.id === selectedDev.id) || NO_USER
+        );
       } catch (err) {
-        console.log(err);
+        toast.error("Couldn't reach the server", TOAST_OPTIONS);
       }
     };
     return (
@@ -192,7 +211,7 @@ const Administration = () => {
   
                     <Row className="m-4 ">
                       <Col md="12" className="mb-0">
-                        <Form>
+                        <Form onSubmit={handleSubmit}>
                           <Row>
                             <Col md="6" className="m-0">
                               <FormGroup>
@@ -230,12 +249,11 @@ const Administration = () => {
                                   Phone
                                 </Label>
                                 <Input
-                                  type="phone"
+                                  type="tel"
                                   name="phone"
                                   id="phone"
-                                  value={asYouType.input(
-                                    parseDigits(values.phone).substring(0, 11)
-                                  )}
+                                  autoComplete="off"
+                                  value={values.phone || ""}
                                   onChange={handleChange}
                                 />
                               </FormGroup>
@@ -279,11 +297,7 @@ const Administration = () => {
                           </FormGroup>
                           <Row>
                             <Col md="6">
-                              <Button
-                                color="success"
-                                type="submit"
-                                onClick={handleSubmit}
-                              >
+                              <Button color="success" type="submit">
                                 Submit
                               </Button>
                             </Col>

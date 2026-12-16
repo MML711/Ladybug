@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
-import parsePhoneNumber from "libphonenumber-js";
+import { formatPhone } from "../../utils/phone";
 import API from "../../utils/API";
 import { isManager } from "../../utils/currentUser";
 
@@ -116,7 +116,7 @@ function ProjectTeamTable({
                   </Media>
                 </th>
                 <td>{user.email}</td>
-                <td>{parsePhoneNumber(user.phone, "US").formatNational()}</td>
+                <td>{formatPhone(user.phone)}</td>
                 <td className="text-right">
                   {canManage && (
                     <UncontrolledDropdown>

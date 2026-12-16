@@ -66,7 +66,17 @@ export const updatePic = async (req, res) => {
 export const updateUser = async (req, res) => {
   const { id } = req.params;
   const { first_name, last_name, phone, email, user_authority } = req.body;
+  const isText = (value) => typeof value === "string" && value.trim() !== "";
 
+  if (!isText(first_name) || !isText(last_name)) {
+    return res.status(400).json({ msg: "First and last name are required" });
+  }
+  if (!isText(email) || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+    return res.status(400).json({ msg: "A valid email address is required" });
+  }
+  if (phone != null && typeof phone !== "string") {
+    return res.status(400).json({ msg: "The phone number must be text" });
+  }
   if (!ROLES.includes(user_authority)) {
     return res
       .status(400)
@@ -76,14 +86,14 @@ export const updateUser = async (req, res) => {
   try {
     const { rowCount } = await pool.query(
       "UPDATE users SET (first_name, last_name, phone, email, user_authority) = ($1, $2, $3, $4, $5) WHERE id = $6",
-      [first_name, last_name, phone, email, user_authority, id]
+      [first_name.trim(), last_name.trim(), phone || null, email.trim(), user_authority, id]
     );
 
     if (rowCount === 0) {
       return res.status(404).json({ msg: "User not found" });
     }
 
-    res.json(`${first_name} ${last_name} profile: updated successfully`);
+    res.json(`${first_name.trim()} ${last_name.trim()} profile: updated successfully`);
   } catch (err) {
     if (err.code === "23505") {
       return res

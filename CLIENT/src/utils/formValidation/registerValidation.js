@@ -1,4 +1,4 @@
-import { isValidPhoneNumber } from "libphonenumber-js";
+import { isValidPhone } from "utils/phone";
 
 // Must match MIN_PASSWORD_LENGTH in API/controllers/auth.js
 const MIN_PASSWORD_LENGTH = 8;
@@ -13,10 +13,9 @@ export default async function validate(values) {
     errors.lastName = "Last name is required";
   }
 
-  // Numbers without a country code are read as Polish ("PL"), matching Register.js
   if (!values.phone) {
     errors.phone = "Phone number is required";
-  } else if (!isValidPhoneNumber(values.phone, "PL")) {
+  } else if (!isValidPhone(values.phone)) {
     errors.phone = "Enter a valid phone number";
   }
 

@@ -38,6 +38,7 @@ import Avatar from "components/Avatar";
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "context/AuthContext";
 import API from "utils/API";
+import { formatPhone } from "utils/phone";
 import UpdatePhoto from "components/Forms/UpdatePhoto";
 
 const Profile = () => {
@@ -200,7 +201,7 @@ const Profile = () => {
                           </label>
                           <Input
                             className="form-control-alternative"
-                            defaultValue={values.phone}
+                            defaultValue={formatPhone(values.phone)}
                             id="input-phone-number"
                             placeholder="Phone number"
                             type="text"

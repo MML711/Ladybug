@@ -19,7 +19,7 @@
 // reactstrap components
 import useForm from "../components/Forms/useForm";
 import registerValidation from "../utils/formValidation/registerValidation";
-import parsePhoneNumber from "libphonenumber-js";
+import { toStoredPhone } from "utils/phone";
 import API from "utils/API";
 import { Link } from "react-router-dom";
 
@@ -50,7 +50,7 @@ const Register = (props) => {
       email: values.email,
       password: values.password,
       // Stored in international format, e.g. +48512345678
-      phone: parsePhoneNumber(values.phone, "PL").number,
+      phone: toStoredPhone(values.phone),
     });
 
     if (response.ok) {
