@@ -10,13 +10,20 @@ export const getRole = () => localStorage.getItem("auth");
 // anyone's tickets and comments.
 export const isManager = () => MANAGER_ROLES.includes(getRole());
 
-// The signed-in user's id, read from the login token (a JWT).
-export const getUserId = () => {
+// What the login token (a JWT) says about the session. Reading it needs no
+// secret; only the API can check that the token is genuine.
+const tokenPayload = () => {
   try {
     const payload = localStorage.getItem("token").split(".")[1];
     const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
-    return JSON.parse(json).user;
+    return JSON.parse(json);
   } catch {
     return null;
   }
 };
+
+// The signed-in user's id.
+export const getUserId = () => tokenPayload()?.user ?? null;
+
+// When the token expires, in milliseconds since 1970 (0 if it can't be read).
+export const getTokenExpiry = () => (tokenPayload()?.exp ?? 0) * 1000;

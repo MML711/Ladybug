@@ -1,8 +1,14 @@
+import { endSession } from "./session";
+
 const BASE_URL = `${process.env.REACT_APP_SERVER_URL}/api`;
 
 // Sends one request to the API and resolves with the fetch Response.
 // - Adds the login token, unless signedIn is false (signing in and up).
 // - Sends `body` as JSON.
+// - If a signed-in request comes back 401, the session is over (it expired,
+//   or the account was deleted): it ends the session, which reloads on the
+//   sign-in page. The promise then never settles, so the page doesn't show
+//   an error of its own while it goes.
 function request(path, { method = "GET", body, signal, signedIn = true } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -13,6 +19,12 @@ function request(path, { method = "GET", body, signal, signedIn = true } = {}) {
     headers,
     signal,
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).then((res) => {
+    if (signedIn && res.status === 401) {
+      endSession();
+      return new Promise(() => {});
+    }
+    return res;
   });
 }
 

@@ -21,6 +21,7 @@ import { NavLink as NavLinkRRD, Link } from "react-router-dom";
 // nodejs library to set properties for components
 import { PropTypes } from "prop-types";
 import { getRole } from "utils/currentUser";
+import { clearSession } from "utils/session";
 import Logo from "components/Logo";
 
 // reactstrap components
@@ -93,9 +94,7 @@ const AdminSidebar = (props) => {
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("auth");
-    localStorage.removeItem("bug_user");
+    clearSession();
     props.setAuth(false);
     props.setAuthLevel("");
   };

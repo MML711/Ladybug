@@ -19,15 +19,24 @@
 import useForm from "components/Forms/useForm";
 import validate from "utils/formValidation/loginValidation";
 import API from "utils/API";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 // reactstrap components
-import { Button, Form } from "reactstrap";
+import { Alert, Button, Form } from "reactstrap";
 import AuthField from "components/Forms/AuthField";
 import { useContext } from "react";
 import { AuthContext } from "context/AuthContext";
 
+// Why the last session closed, from ?session= (see utils/session.js).
+const SESSION_MESSAGES = {
+  expired: "Your session has expired. Please sign in again.",
+  ended: "Your session has ended. Please sign in again.",
+};
+
 const Login = (props) => {
+  const [searchParams] = useSearchParams();
+  const sessionMessage = SESSION_MESSAGES[searchParams.get("session")];
+
   const initialLoginValues = {
     email: "",
     password: "",
@@ -53,16 +62,8 @@ const Login = (props) => {
       props.setAuthLevel(auth);
       props.setAuth(true);
 
-      // set expiration timer
-      const expiration = new Date();
-      expiration.setHours(expiration.getHours() + 15);
-      localStorage.setItem("expiration", expiration.toISOString());
-
       // Every role starts on the dashboard.
       props.navigate("/index");
-
-      values.email = "";
-      values.password = "";
 
       const { first_name, last_name, profile_picture } = await API.getUser();
       setValues(first_name, last_name, profile_picture);
@@ -80,6 +81,12 @@ const Login = (props) => {
       <p className="text-muted mb-4">
         Welcome back. Sign in to see your projects and tickets.
       </p>
+      {sessionMessage && (
+        <Alert color="secondary" className="py-2 px-3 text-sm" role="status">
+          <i className="ni ni-time-alarm mr-2" aria-hidden="true" />
+          {sessionMessage}
+        </Alert>
+      )}
       <Form role="form" onSubmit={handleSubmit}>
         <AuthField
           icon="ni ni-email-83"
