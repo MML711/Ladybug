@@ -20,6 +20,7 @@ import { useState } from "react";
 import { NavLink as NavLinkRRD, Link } from "react-router-dom";
 // nodejs library to set properties for components
 import { PropTypes } from "prop-types";
+import { getRole } from "utils/currentUser";
 
 // reactstrap components
 import {
@@ -69,48 +70,29 @@ const AdminSidebar = (props) => {
     setCollapseOpen(false);
   };
   // creates the links that appear in the left menu / Sidebar
+  // The role here only decides which links are shown; the API checks it on
+  // every request.
   const createLinks = (routes) => {
-    //TODO: figure out more elegant/secure way to manage admin persistence vs local storage
-    if (
-      props.authLevel === "admin" ||
-      localStorage.getItem("auth") === "admin"
-    ) {
-      return routes.map((prop, key) => {
-        if (prop.layout === "admin" && prop.display) {
-          return (
-            <NavItem key={key}>
-              <NavLink
-                to={prop.root + prop.path}
-                tag={NavLinkRRD}
-                onClick={closeCollapse}
-                activeClassName="active"
-              >
-                <i className={prop.icon} />
-                {prop.name}
-              </NavLink>
-            </NavItem>
-          );
-        }
-      });
-    } else {
-      return routes.map((prop, key) => {
-        if (prop.layout === "general" && prop.display) {
-          return (
-            <NavItem key={key}>
-              <NavLink
-                to={prop.path}
-                tag={NavLinkRRD}
-                onClick={closeCollapse}
-                activeClassName="active"
-              >
-                <i className={prop.icon} />
-                {prop.name}
-              </NavLink>
-            </NavItem>
-          );
-        }
-      });
-    }
+    const isAdmin = getRole() === "admin";
+
+    return routes
+      .filter(
+        (prop) =>
+          prop.layout === "app" && prop.display && (!prop.adminOnly || isAdmin)
+      )
+      .map((prop, key) => (
+        <NavItem key={key}>
+          <NavLink
+            to={prop.path}
+            tag={NavLinkRRD}
+            onClick={closeCollapse}
+            activeClassName="active"
+          >
+            <i className={prop.icon} />
+            {prop.name}
+          </NavLink>
+        </NavItem>
+      ));
   };
 
   const logout = () => {

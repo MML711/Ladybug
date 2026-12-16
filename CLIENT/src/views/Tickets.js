@@ -67,7 +67,7 @@ const Tickets = (props) => {
 
   let navigate = useNavigate();
   const handleLink = (projectId) => {
-    navigate(`/admin/project/${projectId}`); //TODO: dynaically load user accessibillity in place of admnin
+    navigate(`/project/${projectId}`);
   };
 
   return (

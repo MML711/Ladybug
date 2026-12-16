@@ -71,12 +71,8 @@ const Login = (props) => {
       expiration.setHours(expiration.getHours() + 15);
       localStorage.setItem("expiration", expiration.toISOString());
 
-      if (auth === "admin") {
-        props.navigate("/admin");
-      } else if (auth === "developer" || auth === "project manager") {
-        console.log("here");
-        props.navigate("/index");
-      }
+      // Every role starts on the dashboard.
+      props.navigate("/index");
 
       values.email = "";
       values.password = "";

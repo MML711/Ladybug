@@ -68,7 +68,7 @@ const Register = (props) => {
     });
 
     if (response.ok) {
-      props.navigate("/login");
+      props.navigate("/auth/login");
     } else {
       const { msg } = await response.json().catch(() => ({}));
       alert(msg || "Sign-up failed. Please try again.");

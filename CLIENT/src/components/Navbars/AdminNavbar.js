@@ -55,11 +55,7 @@ const AdminNavbar = (props) => {
           <Nav className="align-items-center d-none d-md-flex" navbar>
             <UncontrolledDropdown nav>
               {/* <DropdownToggle className="pr-0" nav> */}
-              <Link
-                // className="h4 mb-0 text-white d-none d-lg-inline-block"
-                className="text-white"
-                to="/admin/user-profile"
-              >
+              <Link className="text-white" to="/user-profile">
                 <Media className="align-items-center">
                   <span className="avatar avatar-sm rounded-circle">
                     <img

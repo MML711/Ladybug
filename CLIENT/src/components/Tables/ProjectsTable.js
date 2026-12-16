@@ -181,7 +181,7 @@ const ProjectsTable = () => {
                 return (
                   <tr key={project.id}>
                     <th scope="row">
-                      <Link to={`/admin/project/${project.id}`}>
+                      <Link to={`/project/${project.id}`}>
                         <Media>
                           <span>{project.name} </span>
                         </Media>

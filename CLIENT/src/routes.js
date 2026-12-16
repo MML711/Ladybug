@@ -23,6 +23,10 @@ import Tickets from "views/Tickets";
 import Administration from "views/Administration";
 import Project from "views/Project";
 
+// layout "auth": the signed-out pages, under /auth.
+// layout "app": the signed-in pages. Every role uses the same URLs; the sidebar
+// only lists the pages a role can use (display), and adminOnly pages send
+// everyone else to the dashboard. The API enforces the real permissions.
 var routes = [
   {
     path: "/login",
@@ -30,7 +34,6 @@ var routes = [
     icon: "ni ni-key-25 text-info",
     component: Login,
     layout: "auth",
-    root: "/auth",
   },
   {
     path: "/register",
@@ -38,60 +41,13 @@ var routes = [
     icon: "ni ni-circle-08 text-pink",
     component: Register,
     layout: "auth",
-    root: "/auth",
   },
   {
     path: "/index",
     name: "Dashboard",
     icon: "ni ni-tv-2 text-primary",
     component: Index,
-    layout: "general",
-    root: "/general",
-    display: true,
-  },
-  {
-    path: "/tickets",
-    name: "Tickets",
-    icon: "ni ni-single-copy-04 text-teal",
-    component: Tickets,
-    layout: "general",
-    root: "/general",
-    display: true,
-  },
-  {
-    path: "/user-profile",
-    name: "User Profile",
-    icon: "ni ni-single-02 text-yellow",
-    component: Profile,
-    layout: "general",
-    root: "/general",
-    display: true,
-  },
-  /* {
-    path: "/user-profile",
-    name: "User Profile",
-    icon: "fas fa-users text-green",
-    component: Profile,
-    layout: "general",
-    root: "/general",
-    display: true,
-  }, */
-  /* {
-    path: "/project/:id",
-    name: "Project",
-    icon: "ni ni-archive-2 text-orange",
-    component: Project,
-    layout: "general",
-    root: "/general",
-    display: false,
-  }, */
-  {
-    path: "/index",
-    name: "Dashboard",
-    icon: "ni ni-tv-2 text-primary",
-    component: Index,
-    layout: "admin",
-    root: "/admin",
+    layout: "app",
     display: true,
   },
   {
@@ -99,17 +55,16 @@ var routes = [
     name: "Administration",
     icon: "ni ni-collection text-red",
     component: Administration,
-    layout: "admin",
-    root: "/admin",
+    layout: "app",
     display: true,
+    adminOnly: true,
   },
   {
     path: "/tickets",
     name: "Tickets",
     icon: "ni ni-single-copy-04 text-teal",
     component: Tickets,
-    layout: "admin",
-    root: "/admin",
+    layout: "app",
     display: true,
   },
   {
@@ -117,26 +72,15 @@ var routes = [
     name: "User Profile",
     icon: "ni ni-single-02 text-yellow",
     component: Profile,
-    layout: "admin",
-    root: "/admin",
+    layout: "app",
     display: true,
   },
-  /* {
-    path: "/user-profile",
-    name: "User Profile",
-    icon: "fas fa-users text-green",
-    component: Profile,
-    layout: "admin",
-    root: "/admin",
-    display: true,
-  }, */
   {
     path: "/project/:id",
     name: "Project",
     icon: "ni ni-archive-2 text-orange",
     component: Project,
-    layout: "admin",
-    root: "/admin",
+    layout: "app",
     display: false,
   },
 ];

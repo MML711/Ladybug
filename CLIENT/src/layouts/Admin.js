@@ -25,7 +25,9 @@ import AdminFooter from "components/Footers/AdminFooter.js";
 import AdminSidebar from "components/Sidebar/AdminSidebar.js";
 
 import routes from "routes.js";
+import { getRole } from "utils/currentUser";
 
+// The shell for every signed-in page, whatever the user's role.
 const Admin = (props) => {
   const mainContent = React.useRef(null);
   const location = useLocation();
@@ -37,23 +39,23 @@ const Admin = (props) => {
   }, [location]);
 
   const getRoutes = (routes) => {
-    return routes.map((prop, key) => {
-      if (prop.layout === "admin") {
-        return (
-          <Route
-            path={prop.root + prop.path}
-            element={<prop.component {...props} />}
-            key={key}
-          />
-        );
-      } else if (prop.layout === "general") {
-        return (
-          <Route path={prop.path} element={<prop.component {...props} />} key={key} />
-        );
-      } else {
-        return null;
-      }
-    });
+    const isAdmin = getRole() === "admin";
+
+    return routes
+      .filter((prop) => prop.layout === "app")
+      .map((prop, key) => (
+        <Route
+          path={prop.path}
+          element={
+            prop.adminOnly && !isAdmin ? (
+              <Navigate to="/index" replace />
+            ) : (
+              <prop.component {...props} />
+            )
+          }
+          key={key}
+        />
+      ));
   };
 
   const getBrandText = (path) => {
@@ -83,7 +85,7 @@ const Admin = (props) => {
         {...props}
         routes={routes}
         logo={{
-          innerLink: "/admin/index",
+          innerLink: "/index",
           imgSrc: require("../assets/img/brand/ladybug2.png"),
           imgAlt: "...",
         }}
@@ -95,7 +97,7 @@ const Admin = (props) => {
         />
         <Routes>
           {getRoutes(routes)}
-          <Route path="*" element={<Navigate to="/admin/index" replace />} />
+          <Route path="*" element={<Navigate to="/index" replace />} />
         </Routes>
         <Container fluid>
           <AdminFooter />

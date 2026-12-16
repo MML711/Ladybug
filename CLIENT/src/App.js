@@ -4,7 +4,9 @@ import AdminLayout from "./layouts/Admin.js";
 import AuthLayout from "./layouts/Auth.js";
 
 const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => localStorage.getItem("token") !== null
+  );
   const [authLevel, setAuthLevel] = useState("");
 
   let token = localStorage.getItem("token");
@@ -39,7 +41,11 @@ const App = () => {
           exact
           path="/auth/*"
           element={
-            !isAuthenticated && (
+            // Signed-in users who open the login or sign-up page go to the
+            // dashboard instead of a blank page.
+            isAuthenticated ? (
+              <Navigate to="/index" replace />
+            ) : (
               <AuthLayout setAuth={setAuth} setAuthLevel={setAuthLevel} />
             )
           }
