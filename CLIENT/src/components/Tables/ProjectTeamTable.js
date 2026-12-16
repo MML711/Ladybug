@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from "react";
+import React from "react";
 import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
+import usePagination from "./usePagination";
 import { formatPhone } from "../../utils/phone";
 import API from "../../utils/API";
 import { isManager } from "../../utils/currentUser";
@@ -32,23 +33,9 @@ function ProjectTeamTable({
 }) {
   const canManage = isManager();
 
-  //pagination
-  const [totalTeamMembers, setTotalTeamMembers] = useState(0);
-  const [currentTeamMembersPage, setCurrentTeamMembersPage] = useState(1);
   const teamMembersPerPage = 6;
-
-  //pagination for team table
-  const teamMembersData = useMemo(() => {
-    let computedTeamMembers = projectTeam;
-
-    setTotalTeamMembers(computedTeamMembers.length);
-
-    //current page slice
-    return computedTeamMembers.slice(
-      (currentTeamMembersPage - 1) * teamMembersPerPage,
-      (currentTeamMembersPage - 1) * teamMembersPerPage + teamMembersPerPage
-    );
-  }, [projectTeam, currentTeamMembersPage]);
+  const { pageItems: teamMembersData, currentPage, setPage, pageCount, total } =
+    usePagination(projectTeam, teamMembersPerPage);
 
   const removeTeamMember = async (user) => {
     const sure = window.confirm(
@@ -145,14 +132,16 @@ function ProjectTeamTable({
           })}
         </tbody>
       </Table>
-      <CardFooter>
-        <PaginationComponent
-          total={totalTeamMembers}
-          itemsPerPage={teamMembersPerPage}
-          currentPage={currentTeamMembersPage}
-          onPageChange={(page) => setCurrentTeamMembersPage(page)}
-        />
-      </CardFooter>
+      {pageCount > 1 && (
+        <CardFooter>
+          <PaginationComponent
+            total={total}
+            itemsPerPage={teamMembersPerPage}
+            currentPage={currentPage}
+            onPageChange={setPage}
+          />
+        </CardFooter>
+      )}
     </Card>
   );
 }

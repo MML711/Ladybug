@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import CreateProject from "../Forms/CreateProject";
 import UpdateProject from "../Forms/UpdateProject";
 import PaginationComponent from "./PaginationComponent";
+import usePagination from "./usePagination";
 
 // reactstrap components
 import {
@@ -37,10 +38,9 @@ const ProjectsTable = () => {
   const [selectedProjectTeam, setSelectedProjectTeam] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
 
-  //pagination
-  const [totalProjects, setTotalProjects] = useState(0);
-  const [currentProjectPage, setCurrentProjectPage] = useState(1);
   const projectsPerPage = 6;
+  const { pageItems: projectData, currentPage, setPage, pageCount, total } =
+    usePagination(projects, projectsPerPage);
 
   const toggleNewProject = () => setIsNewProjectOpen(!isNewProjectOpen);
   const toggleEditProject = () => setIsEditProjectOpen(!isEditProjectOpen);
@@ -129,17 +129,6 @@ const ProjectsTable = () => {
       console.log(err);
     }
   };
-
-  const projectData = useMemo(() => {
-    const computedProjects = projects;
-
-    setTotalProjects(computedProjects.length);
-
-    return computedProjects.slice(
-      (currentProjectPage - 1) * projectsPerPage,
-      (currentProjectPage - 1) * projectsPerPage + projectsPerPage
-    );
-  }, [projects, currentProjectPage]);
 
   if (projects) {
     return (
@@ -260,14 +249,16 @@ const ProjectsTable = () => {
               </Modal>
             </tbody>
           </Table>
-          <CardFooter className="py-4">
-            <PaginationComponent
-              total={totalProjects}
-              itemsPerPage={projectsPerPage}
-              currentPage={currentProjectPage}
-              onPageChange={(page) => setCurrentProjectPage(page)}
-            />
-          </CardFooter>
+          {pageCount > 1 && (
+            <CardFooter className="py-4">
+              <PaginationComponent
+                total={total}
+                itemsPerPage={projectsPerPage}
+                currentPage={currentPage}
+                onPageChange={setPage}
+              />
+            </CardFooter>
+          )}
         </Card>
       </>
     );

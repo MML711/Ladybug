@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import API from "../utils/API";
 import moment from "moment";
 import PaginationComponent from "../components/Tables/PaginationComponent";
+import usePagination from "../components/Tables/usePagination";
 import "./Tables.css";
 import { useNavigate } from "react-router-dom";
 
@@ -20,9 +21,9 @@ import Header from "components/Headers/Header.js";
 
 const Tickets = (props) => {
   const [userTickets, setUserTickets] = useState([{}]);
-  const [totalTickets, setTotalTickets] = useState(0);
-  const [currentTicketsPage, setCurrentTicketsPage] = useState(1);
   const ticketsPerPage = 10;
+  const { pageItems: ticketsData, currentPage, setPage, pageCount, total } =
+    usePagination(userTickets, ticketsPerPage);
 
   const timeOutstanding = (timestamp) => {
     return moment(timestamp).from(moment());
@@ -53,17 +54,6 @@ const Tickets = (props) => {
       abortController.abort();
     };
   }, []);
-
-  const ticketsData = useMemo(() => {
-    const computedTickets = userTickets;
-
-    setTotalTickets(computedTickets.length);
-
-    return computedTickets.slice(
-      (currentTicketsPage - 1) * ticketsPerPage,
-      (currentTicketsPage - 1) * ticketsPerPage + ticketsPerPage
-    );
-  }, [userTickets, currentTicketsPage]);
 
   let navigate = useNavigate();
   const handleLink = (projectId) => {
@@ -121,14 +111,16 @@ const Tickets = (props) => {
                   })}
                 </tbody>
               </Table>
-              <CardFooter className="py-4">
-                <PaginationComponent
-                  total={totalTickets}
-                  itemsPerPage={ticketsPerPage}
-                  currentPage={currentTicketsPage}
-                  onPageChange={(page) => setCurrentTicketsPage(page)}
-                />
-              </CardFooter>
+              {pageCount > 1 && (
+                <CardFooter className="py-4">
+                  <PaginationComponent
+                    total={total}
+                    itemsPerPage={ticketsPerPage}
+                    currentPage={currentPage}
+                    onPageChange={setPage}
+                  />
+                </CardFooter>
+              )}
             </Card>
           </div>
         </Row>

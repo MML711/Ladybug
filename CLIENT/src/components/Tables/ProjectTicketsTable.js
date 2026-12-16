@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React from "react";
 import "../../views/Tables.css";
 
 // reactstrap components
@@ -21,6 +21,7 @@ import {
 } from "reactstrap";
 
 import PaginationComponent from "./PaginationComponent";
+import usePagination from "./usePagination";
 import CreateTicket from "../Forms/CreateTicket";
 import UpdateTicket from "../Forms/UpdateTicket";
 import API from "../../utils/API";
@@ -42,23 +43,9 @@ const ProjectTicketsTable = ({
   const canManage = isManager();
   const userId = getUserId();
 
-  //pagination
-  const [totalTickets, setTotalTickets] = useState(0);
-  const [currentTicketPage, setCurrentTicketPage] = useState(1);
   const ticketsPerPage = 6;
-
-  //pagination for tickets table
-  const ticketsData = useMemo(() => {
-    let computedTickets = projectTickets;
-
-    setTotalTickets(computedTickets.length);
-
-    //current page slice
-    return computedTickets.slice(
-      (currentTicketPage - 1) * ticketsPerPage,
-      (currentTicketPage - 1) * ticketsPerPage + ticketsPerPage
-    );
-  }, [projectTickets, currentTicketPage]);
+  const { pageItems: ticketsData, currentPage, setPage, pageCount, total } =
+    usePagination(projectTickets, ticketsPerPage);
 
   const deleteTicket = async (ticket) => {
     const sure = window.confirm(
@@ -189,14 +176,16 @@ const ProjectTicketsTable = ({
           </Modal>
         </tbody>
       </Table>
-      <CardFooter>
-        <PaginationComponent
-          total={totalTickets}
-          itemsPerPage={ticketsPerPage}
-          currentPage={currentTicketPage}
-          onPageChange={(page) => setCurrentTicketPage(page)}
-        />
-      </CardFooter>
+      {pageCount > 1 && (
+        <CardFooter>
+          <PaginationComponent
+            total={total}
+            itemsPerPage={ticketsPerPage}
+            currentPage={currentPage}
+            onPageChange={setPage}
+          />
+        </CardFooter>
+      )}
     </Card>
   );
 };
