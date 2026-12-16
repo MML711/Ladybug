@@ -138,6 +138,7 @@ const ProjectTicketsTable = ({
                       onClick={() => {
                         setSelectedTicketId(ticket.id);
                       }}
+                      aria-label={`Actions for ${ticket.title}`}
                     >
                       <i className="fas fa-ellipsis-v" />
                     </DropdownToggle>
@@ -161,21 +162,20 @@ const ProjectTicketsTable = ({
               </tr>
             );
           })}
-
-          <Modal isOpen={isEditTicketOpen} toggle={toggleEditTicket}>
-            <Container className="m-4 align-self-center" fluid>
-              <ModalHeader toggle={toggleEditTicket}>Edit Ticket</ModalHeader>
-              <UpdateTicket
-                team={projectTeam}
-                ticketData={selectedTicket}
-                toggle={toggleEditTicket}
-                setProjectTickets={setProjectTickets}
-                assignedDevs={assignedDevs}
-              />
-            </Container>
-          </Modal>
         </tbody>
       </Table>
+      <Modal isOpen={isEditTicketOpen} toggle={toggleEditTicket}>
+        <Container className="m-4 align-self-center" fluid>
+          <ModalHeader toggle={toggleEditTicket}>Edit Ticket</ModalHeader>
+          <UpdateTicket
+            team={projectTeam}
+            ticketData={selectedTicket}
+            toggle={toggleEditTicket}
+            setProjectTickets={setProjectTickets}
+            assignedDevs={assignedDevs}
+          />
+        </Container>
+      </Modal>
       {pageCount > 1 && (
         <CardFooter>
           <PaginationComponent

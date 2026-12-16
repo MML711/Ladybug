@@ -83,12 +83,8 @@ const AdminSidebar = (props) => {
       )
       .map((prop, key) => (
         <NavItem key={key}>
-          <NavLink
-            to={prop.path}
-            tag={NavLinkRRD}
-            onClick={closeCollapse}
-            activeClassName="active"
-          >
+          {/* React Router's NavLink adds the "active" class itself. */}
+          <NavLink to={prop.path} tag={NavLinkRRD} onClick={closeCollapse}>
             <i className={prop.icon} />
             {prop.name}
           </NavLink>

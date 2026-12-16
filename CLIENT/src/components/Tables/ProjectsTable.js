@@ -205,6 +205,7 @@ const ProjectsTable = () => {
                             color=""
                             id={project.id}
                             onClick={(e) => setProjectId(e)}
+                            aria-label={`Actions for ${project.name}`}
                           >
                             <i className="fas fa-ellipsis-v" />
                           </DropdownToggle>
@@ -229,26 +230,24 @@ const ProjectsTable = () => {
                   </tr>
                 );
               })}
-              <Modal
-                isOpen={isEditProjectOpen && selectedProjectData !== null}
-                onClose={toggleEditProject}
-              >
-                <Container className="m-4 align-self-center" fluid>
-                  <ModalHeader toggle={toggleEditProject}>
-                    Edit Project
-                  </ModalHeader>
-                  <UpdateProject
-                    toggle={toggleEditProject}
-                    setProjects={setProjects}
-                    resetProjectId={resetProjectId}
-                    projectData={selectedProjectData}
-                    projectTeam={selectedProjectTeam}
-                    allUsers={allUsers}
-                  />
-                </Container>
-              </Modal>
             </tbody>
           </Table>
+          <Modal
+            isOpen={isEditProjectOpen && selectedProjectData !== null}
+            toggle={toggleEditProject}
+          >
+            <Container className="m-4 align-self-center" fluid>
+              <ModalHeader toggle={toggleEditProject}>Edit Project</ModalHeader>
+              <UpdateProject
+                toggle={toggleEditProject}
+                setProjects={setProjects}
+                resetProjectId={resetProjectId}
+                projectData={selectedProjectData}
+                projectTeam={selectedProjectTeam}
+                allUsers={allUsers}
+              />
+            </Container>
+          </Modal>
           {pageCount > 1 && (
             <CardFooter className="py-4">
               <PaginationComponent

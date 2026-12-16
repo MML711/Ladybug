@@ -54,21 +54,30 @@ export default function SelectedTicket({
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
 
-    if (isSubmitting) return;
+    const text = comment.trim();
+    if (!text || isSubmitting) return;
 
     setIsSubmitting(true);
 
     try {
-      await API.createComment(selectedTicket.id, { comment });
+      const response = await API.createComment(selectedTicket.id, {
+        comment: text,
+      });
 
-      const comments = await API.getTicketComments(selectedTicket.id);
-      setComments(comments);
+      // On failure, keep the text so it isn't lost.
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't post the comment");
+        return;
+      }
+
+      setComment("");
+      setComments(await API.getTicketComments(selectedTicket.id));
     } catch (err) {
-      console.log("Error posting comment", err);
+      alert("Couldn't reach the server. Your comment wasn't posted.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
-    setComment("");
   };
 
   return (
@@ -129,7 +138,11 @@ export default function SelectedTicket({
                       <h6 className="text-muted text-uppercase">
                         Time Estimate (Hours)
                       </h6>
-                      <span>{selectedTicket.time_estimate || "Null"}</span>
+                      <span>
+                        {Number(selectedTicket.time_estimate) > 0
+                          ? Number(selectedTicket.time_estimate)
+                          : "Not estimated"}
+                      </span>
                     </Col>
                   </Row>
                   <hr className="pt-0" />
@@ -212,7 +225,11 @@ export default function SelectedTicket({
                         onChange={handleCommentChange}
                       />
                       <div className="input-group-append">
-                        <Button type="submit" color="primary">
+                        <Button
+                          type="submit"
+                          color="primary"
+                          disabled={isSubmitting || !comment.trim()}
+                        >
                           Comment
                         </Button>
                       </div>

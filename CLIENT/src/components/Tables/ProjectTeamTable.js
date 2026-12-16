@@ -71,7 +71,7 @@ function ProjectTeamTable({
                 </Button>
               )}
 
-              <Modal isOpen={isNewMemberOpen} onClose={toggleNewMember}>
+              <Modal isOpen={isNewMemberOpen} toggle={toggleNewMember}>
                 <ModalHeader toggle={toggleNewMember}>Add Member</ModalHeader>
                 <AddTeamMember
                   projectId={projectId}
@@ -109,11 +109,10 @@ function ProjectTeamTable({
                     <UncontrolledDropdown>
                       <DropdownToggle
                         className="btn-icon-only text-light"
-                        href="#pablo"
                         role="button"
                         size="sm"
                         color=""
-                        onClick={(e) => e.preventDefault()}
+                        aria-label={`Actions for ${user.first_name} ${user.last_name}`}
                       >
                         <i className="fas fa-ellipsis-v" />
                       </DropdownToggle>
