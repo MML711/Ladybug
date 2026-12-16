@@ -81,15 +81,7 @@ const Admin = (props) => {
 
   return (
     <>
-      <AdminSidebar
-        {...props}
-        routes={routes}
-        logo={{
-          innerLink: "/index",
-          imgSrc: require("../assets/img/brand/ladybug2.png"),
-          imgAlt: "...",
-        }}
-      />
+      <AdminSidebar {...props} routes={routes} />
       <div className="main-content" ref={mainContent}>
         <AdminNavbar
           {...props}

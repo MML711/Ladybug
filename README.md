@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="CLIENT/src/assets/img/brand/ladybug.png" alt="Ladybug bug tracker logo" width="260">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo-light.png" alt="Ladybug bug tracker logo" width="260">
+  </picture>
 </p>
 
 # Ladybug
