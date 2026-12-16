@@ -9,7 +9,6 @@ import {
   DropdownItem,
   UncontrolledDropdown,
   DropdownToggle,
-  Media,
   Table,
   Button,
   Row,
@@ -123,16 +122,12 @@ const ProjectTicketsTable = ({
                   setSelectedTicketId(ticket.id);
                 }}
               >
-                <th>
-                  <Media>{ticket.title}</Media>
-                </th>
-                <td
-                  style={{
-                    whiteSpace: "unset",
-                    wordWrap: "break-word",
-                  }}
-                >
-                  {ticket.description}
+                <th className="ticketTitle">{ticket.title}</th>
+                <td>
+                  {/* The first two lines; Ticket details shows all of it. */}
+                  <div className="ticketDescription" title={ticket.description}>
+                    {ticket.description}
+                  </div>
                 </td>
                 <td key={ticket.user_id}>
                   {ticket.first_name} {ticket.last_name}

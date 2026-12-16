@@ -3,6 +3,8 @@ import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
 import usePagination from "./usePagination";
 import { EmptyRow } from "../EmptyState";
+import Avatar from "../Avatar";
+import "../../views/Tables.css";
 import { formatPhone } from "../../utils/phone";
 import API from "../../utils/API";
 import { isManager } from "../../utils/currentUser";
@@ -18,8 +20,6 @@ import {
   Media,
   Table,
   Button,
-  Row,
-  Col,
   Modal,
   ModalHeader,
   CardFooter,
@@ -58,45 +58,39 @@ function ProjectTeamTable({
 
   return (
     <Card className="shadow">
-      <CardHeader className="border-0">
-        <Row className="align-items-center">
-          <Col>
-            <h3 className="mb-0">Team</h3>
-          </Col>
-
-          <Col>
-            <div className="col text-right">
-              {canManage && (
-                <Button color="primary" onClick={toggleNewMember} size="sm">
-                  New Member
-                </Button>
-              )}
-
-              <Modal isOpen={isNewMemberOpen} toggle={toggleNewMember}>
-                <ModalHeader toggle={toggleNewMember}>Add Member</ModalHeader>
-                <AddTeamMember
-                  projectId={projectId}
-                  toggle={toggleNewMember}
-                  setProjectTeam={setProjectTeam}
-                />
-              </Modal>
-            </div>
-          </Col>
-        </Row>
+      <CardHeader className="border-0 d-flex align-items-center justify-content-between">
+        <h3 className="mb-0">Team</h3>
+        {canManage && (
+          <Button
+            color="primary"
+            onClick={toggleNewMember}
+            size="sm"
+            className="text-nowrap"
+          >
+            New Member
+          </Button>
+        )}
       </CardHeader>
+
+      <Modal isOpen={isNewMemberOpen} toggle={toggleNewMember}>
+        <ModalHeader toggle={toggleNewMember}>Add Member</ModalHeader>
+        <AddTeamMember
+          projectId={projectId}
+          toggle={toggleNewMember}
+          setProjectTeam={setProjectTeam}
+        />
+      </Modal>
 
       <Table className="align-items-center table-flush" responsive>
         <thead className="thead-light">
           <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Phone</th>
+            <th scope="col">Member</th>
             <th scope="col" />
           </tr>
         </thead>
         <tbody>
           {projectTeam.length === 0 && (
-            <EmptyRow colSpan={4} icon="ni ni-single-02">
+            <EmptyRow colSpan={2} icon="ni ni-single-02">
               {canManage
                 ? "No one is on this team yet. Add people with New Member."
                 : "No one is on this team yet."}
@@ -104,15 +98,38 @@ function ProjectTeamTable({
           )}
           {teamMembersData.map((user) => {
             return (
-              <tr key={user.user_id} className="teamRow">
-                <th>
-                  <Media>
-                    {user.first_name} {user.last_name}
+              <tr key={user.user_id}>
+                {/* Photo, name and contact details stacked in one cell, so
+                    they fit the narrow card */}
+                <td className="teamMember pr-2">
+                  <Media className="align-items-center">
+                    <Avatar
+                      size="sm"
+                      className="mr-3"
+                      src={user.profile_picture}
+                      firstName={user.first_name}
+                      lastName={user.last_name}
+                    />
+                    <Media body>
+                      <div className="font-weight-bold text-sm text-dark text-truncate">
+                        {user.first_name} {user.last_name}
+                      </div>
+                      <a
+                        className="d-block text-sm text-truncate"
+                        href={`mailto:${user.email}`}
+                        title={user.email}
+                      >
+                        {user.email}
+                      </a>
+                      {user.phone && (
+                        <div className="text-muted text-xs">
+                          {formatPhone(user.phone)}
+                        </div>
+                      )}
+                    </Media>
                   </Media>
-                </th>
-                <td>{user.email}</td>
-                <td>{formatPhone(user.phone)}</td>
-                <td className="text-right">
+                </td>
+                <td className="text-right pl-0" style={{ width: 1 }}>
                   {canManage && (
                     <UncontrolledDropdown>
                       <DropdownToggle

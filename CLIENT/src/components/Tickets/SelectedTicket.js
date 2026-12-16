@@ -99,22 +99,15 @@ export default function SelectedTicket({
             <Row className=" p-2">
               <Col xl="6" className="mt-3">
                 <Card className="shadow p-4">
-                  <Row className=" mb-2">
-                    <Col md="3">
-                      <h6 className="text-muted text-uppercase">
-                        Ticket Title
-                      </h6>
-                      <h2 className="text-primary mb-1">
-                        {selectedTicket.title}
-                      </h2>
-                    </Col>
+                  <h2 className="text-primary mb-4">{selectedTicket.title}</h2>
+                  <Row className="mb-2">
                     <Col md="3">
                       <h6 className="text-muted text-uppercase">Author</h6>
-                      <p color="primary" className="mb-3">
+                      <p className="mb-3">
                         {selectedTicket.first_name} {selectedTicket.last_name}
                       </p>
                     </Col>
-                    <Col md="6">
+                    <Col md="9">
                       <h6 className="text-muted text-uppercase">Description</h6>
                       <p>{selectedTicket.description}</p>
                     </Col>
