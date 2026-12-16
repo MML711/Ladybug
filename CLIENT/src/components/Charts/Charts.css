@@ -1,0 +1,72 @@
+/* Donut charts on the dashboard */
+
+.pie-chart {
+  position: relative;
+}
+
+/* The total, in the hole of the donut */
+.pie-chart-total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1.1;
+}
+
+.pie-chart-total-number {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #32325d;
+}
+
+.pie-chart-total-label {
+  font-size: 0.75rem;
+  color: #8898aa;
+}
+
+/* The legend doubles as a table of the counts */
+.pie-chart-legend {
+  list-style: none;
+  padding: 0;
+  /* Under the donut, and no wider than a card in a row of three, so a count
+     stays near its label when the cards stack on smaller screens. */
+  max-width: 320px;
+  margin: 1.25rem auto 0;
+}
+
+.pie-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  font-size: 0.875rem;
+  color: #525f7f;
+}
+
+.pie-chart-legend li.is-empty {
+  color: #8898aa;
+}
+
+.pie-chart-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.pie-chart-legend li.is-empty .pie-chart-swatch {
+  opacity: 0.35;
+}
+
+.pie-chart-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.pie-chart-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
