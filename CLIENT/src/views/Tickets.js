@@ -3,6 +3,7 @@ import API from "../utils/API";
 import moment from "moment";
 import PaginationComponent from "../components/Tables/PaginationComponent";
 import usePagination from "../components/Tables/usePagination";
+import { EmptyRow } from "../components/EmptyState";
 import "./Tables.css";
 import { useNavigate } from "react-router-dom";
 
@@ -20,14 +21,14 @@ import {
 import Header from "components/Headers/Header.js";
 
 const Tickets = (props) => {
-  const [userTickets, setUserTickets] = useState([{}]);
+  // null until loaded, so "no tickets" only shows once we know there are none.
+  const [userTickets, setUserTickets] = useState(null);
   const ticketsPerPage = 10;
   const { pageItems: ticketsData, currentPage, setPage, pageCount, total } =
     usePagination(userTickets, ticketsPerPage);
 
-  const timeOutstanding = (timestamp) => {
-    return moment(timestamp).from(moment());
-  };
+  // "3 days ago": how long the ticket has been open.
+  const opened = (timestamp) => moment(timestamp).fromNow();
 
   useEffect(() => {
     //flag for async useEffect cleanup
@@ -81,16 +82,21 @@ const Tickets = (props) => {
                     <th scope="col">Project</th>
                     <th scope="col">Ticket</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Days Outstanding</th>
+                    <th scope="col">Opened</th>
                     <th scope="col">Priority</th>
-                    {/* <th scope="col" /> */}
                   </tr>
                 </thead>
                 <tbody>
-                  {ticketsData.map((ticket, key) => {
+                  {userTickets?.length === 0 && (
+                    <EmptyRow colSpan={5} icon="ni ni-bullet-list-67">
+                      You haven't opened any tickets yet. Open a project and
+                      add one with New Ticket.
+                    </EmptyRow>
+                  )}
+                  {ticketsData.map((ticket) => {
                     return (
                       <tr
-                        key={key}
+                        key={ticket.id}
                         id={ticket.id}
                         className="ticketRow"
                         onClick={() => handleLink(ticket.project_id)}
@@ -104,7 +110,7 @@ const Tickets = (props) => {
                         </th>
                         <td>{ticket.title}</td>
                         <td>{ticket.status}</td>
-                        <td>{timeOutstanding(ticket.created_at)}</td>
+                        <td>{opened(ticket.created_at)}</td>
                         <td>{ticket.priority}</td>
                       </tr>
                     );

@@ -2,6 +2,7 @@ import React from "react";
 import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
 import usePagination from "./usePagination";
+import { EmptyRow } from "../EmptyState";
 import { formatPhone } from "../../utils/phone";
 import API from "../../utils/API";
 import { isManager } from "../../utils/currentUser";
@@ -94,6 +95,13 @@ function ProjectTeamTable({
           </tr>
         </thead>
         <tbody>
+          {projectTeam.length === 0 && (
+            <EmptyRow colSpan={4} icon="ni ni-single-02">
+              {canManage
+                ? "No one is on this team yet. Add people with New Member."
+                : "No one is on this team yet."}
+            </EmptyRow>
+          )}
           {teamMembersData.map((user) => {
             return (
               <tr key={user.user_id} className="teamRow">

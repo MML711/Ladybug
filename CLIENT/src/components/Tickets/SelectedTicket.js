@@ -14,8 +14,10 @@ import {
 import moment from "moment";
 import API from "../../utils/API";
 import { getUserId, isManager } from "../../utils/currentUser";
+import EmptyState from "../EmptyState";
 
 export default function SelectedTicket({
+  hasTickets,
   selectedTicket,
   assignedDevs,
   comments,
@@ -84,10 +86,14 @@ export default function SelectedTicket({
     <>
       <Card className="shadow">
         <CardHeader>
-          <h3 className="mb-0">Selected Ticket Info</h3>
+          <h3 className="mb-0">Ticket details</h3>
         </CardHeader>
         {Object.keys(selectedTicket).length === 0 ? (
-          <div className="m-2">No ticket selected</div>
+          <EmptyState icon="ni ni-single-copy-04">
+            {hasTickets
+              ? "Select a ticket above to see its details and comments."
+              : "A ticket's details and comments show here once the project has tickets."}
+          </EmptyState>
         ) : (
           <>
             <Row className=" p-2">
@@ -146,22 +152,16 @@ export default function SelectedTicket({
                     </Col>
                   </Row>
                   <hr className="pt-0" />
-                  <h6 className="text-muted text-uppercase">Assigned Devs </h6>
+                  <h6 className="text-muted text-uppercase">Assigned to</h6>
                   <List type="unstyled">
-                    {assignedDevs ? (
-                      assignedDevs.map((dev, index) => {
-                        return (
-                          <li
-                            key={dev.user_id}
-                            id={dev.user_id}
-                            style={{ listStyleType: "none", padding: 0 }}
-                          >
-                            {`${dev.first_name} ${dev.last_name}`}
-                          </li>
-                        );
-                      })
+                    {assignedDevs?.length > 0 ? (
+                      assignedDevs.map((dev) => (
+                        <li key={dev.user_id}>
+                          {dev.first_name} {dev.last_name}
+                        </li>
+                      ))
                     ) : (
-                      <li>No devs assigned</li>
+                      <li className="text-muted">No one yet</li>
                     )}
                   </List>
                 </Card>
@@ -171,7 +171,7 @@ export default function SelectedTicket({
                   <CardHeader className="mb-3">
                     <h4>Comments</h4>
                   </CardHeader>
-                  {comments ? (
+                  {comments?.length > 0 ? (
                     comments.map((comment) => {
                       return (
                         <Card body className="shadow m-1" key={comment.id}>
@@ -183,7 +183,7 @@ export default function SelectedTicket({
                                 </span>
                                 <span className="h6">
                                   {moment(comment.created_at).format(
-                                    "MMMM Do YYYY, h:mm:ss a"
+                                    "D MMM YYYY, h:mm a"
                                   )}
                                 </span>{" "}
                               </div>
@@ -196,6 +196,8 @@ export default function SelectedTicket({
                                   onClick={() => {
                                     deleteComment(comment.id);
                                   }}
+                                  aria-label="Delete comment"
+                                  title="Delete comment"
                                 >
                                   <i className="fas fa-trash-alt"></i>
                                 </Button>
@@ -209,7 +211,9 @@ export default function SelectedTicket({
                       );
                     })
                   ) : (
-                    <></>
+                    <p className="text-muted text-sm mx-3 mb-0">
+                      No comments yet.
+                    </p>
                   )}
                   <Row className="m-3">
                     <Form
@@ -220,7 +224,8 @@ export default function SelectedTicket({
                         id="comment"
                         type="text"
                         name="comment"
-                        placeholder="Enter comment"
+                        placeholder="Write a comment"
+                        aria-label="Write a comment"
                         value={comment}
                         onChange={handleCommentChange}
                       />

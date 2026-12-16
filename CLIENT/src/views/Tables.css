@@ -4,8 +4,10 @@
     cursor: pointer;
 }
 
-.listItem:hover {
-    background-color: #f4f5f7;
-    color: black;
-    cursor: pointer;
+/* A project's team on the dashboard: a row of circles with a small gap, so
+   every person's initials can be read. */
+.team-avatars {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }

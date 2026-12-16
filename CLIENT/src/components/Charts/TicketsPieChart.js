@@ -1,73 +1,64 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import Chart from "react-google-charts";
 
-import { Card, CardHeader, Row, CardBody } from "reactstrap";
+import { Card, CardHeader, CardBody } from "reactstrap";
+import EmptyState from "../EmptyState";
 
+const CHART_HEIGHT = "260px";
+
+const capitalize = (s) =>
+  typeof s === "string" ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+
+// A pie chart of the signed-in user's tickets, counted by one field
+// (focus is "type", "priority" or "status").
 function TicketsPieChart({ focus, userTickets }) {
-  const [pieChartData, setPieChartData] = useState([]);
-
-  //capitalization function
-  const capitalize = (s) => {
-    if (typeof s !== "string") return "";
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  };
-
-  useEffect(() => {
-    let isRendered = true;
-    let map = {}; //{ticketType: quantity}
-
-    userTickets.forEach((ticket) => {
-      if (map[capitalize(ticket[focus])]) {
-        map[capitalize(ticket[focus])]++;
-      } else {
-        map[capitalize(ticket[focus])] = 1;
-      }
+  // [["Bug", 3], ["Feature", 1], ...]
+  const counts = useMemo(() => {
+    const map = {};
+    (Array.isArray(userTickets) ? userTickets : []).forEach((ticket) => {
+      const key = capitalize(ticket[focus]);
+      map[key] = (map[key] || 0) + 1;
     });
-
-    if (isRendered) {
-      setPieChartData(Object.entries(map));
-    }
-
-    return () => {
-      isRendered = false;
-    };
+    return Object.entries(map);
   }, [userTickets, focus]);
 
+  let body;
+  if (!userTickets) {
+    // Still loading: keep the card's height so the page doesn't jump.
+    body = <div style={{ height: CHART_HEIGHT }} />;
+  } else if (counts.length === 0) {
+    body = (
+      <EmptyState
+        icon="ni ni-chart-pie-35"
+        style={{
+          height: CHART_HEIGHT,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
+        Your tickets will be counted here once you open some.
+      </EmptyState>
+    );
+  } else {
+    body = (
+      <Chart
+        chartType="PieChart"
+        width="100%"
+        height={CHART_HEIGHT}
+        loader={<div style={{ height: CHART_HEIGHT }} />}
+        data={[[capitalize(focus), "Tickets"], ...counts]}
+      />
+    );
+  }
+
   return (
-    <div>
-      <Card className="shadow">
-        <CardHeader className="bg-transparent">
-          <Row className="align-items-center">
-            <div className="col">
-              {/* <h6 className="text-uppercase text-muted ls-1 mb-1">
-                Performance
-              </h6> */}
-              <h2 className="mb-0">Tickets by {capitalize(focus)}</h2>
-            </div>
-          </Row>
-        </CardHeader>
-        <CardBody>
-          <Chart
-            // width={"100%"}
-            // height={"100%"}
-            chartType="PieChart"
-            loader={<div>Loading Chart</div>}
-            data={
-              pieChartData.length > 0
-                ? [
-                    [`Ticket ${capitalize(focus)}`, "Number of Tickets"],
-                    ...pieChartData,
-                  ]
-                : [[`Ticket ${capitalize(focus)}`, "Number of Tickets"]]
-            }
-            // options={{
-            //   title: "Tickets by Type",
-            // }}
-            rootProps={{ "data-testid": "1" }}
-          />
-        </CardBody>
-      </Card>
-    </div>
+    <Card className="shadow">
+      <CardHeader className="bg-transparent">
+        <h3 className="mb-0">Tickets by {focus}</h3>
+      </CardHeader>
+      <CardBody>{body}</CardBody>
+    </Card>
   );
 }
 

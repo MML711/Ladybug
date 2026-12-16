@@ -27,10 +27,11 @@ import { Link } from "react-router-dom";
 import API from "../../utils/API";
 import { isManager } from "../../utils/currentUser";
 import UsersCell from "./UsersCell";
+import { EmptyRow } from "../EmptyState";
 
 const ProjectsTable = () => {
   const canManage = isManager();
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useState(null); // null until loaded
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState(null);
@@ -97,9 +98,13 @@ const ProjectsTable = () => {
   useEffect(() => {
     let isRendered = true;
     async function fetchProjects() {
-      const projectsData = await API.getProjects();
+      try {
+        const projectsData = await API.getProjects();
 
-      if (isRendered === true) setProjects(projectsData);
+        if (isRendered === true) setProjects(projectsData);
+      } catch (err) {
+        console.error("Couldn't load the projects:", err);
+      }
     }
 
     fetchProjects();
@@ -165,12 +170,19 @@ const ProjectsTable = () => {
                 <th scope="col">Project</th>
                 <th scope="col">Description</th>
                 {/* <th scope="col">Status</th> */}
-                <th scope="col">Contributors</th>
+                <th scope="col">Team</th>
                 {/* <th scope="col">Completion</th> */}
                 <th scope="col" />
               </tr>
             </thead>
             <tbody>
+              {projects.length === 0 && (
+                <EmptyRow colSpan={4} icon="ni ni-folder-17">
+                  {canManage
+                    ? "No projects yet. Create the first one with New Project."
+                    : "No projects yet. A project manager or an admin can create one."}
+                </EmptyRow>
+              )}
               {projectData.map((project) => {
                 return (
                   <tr key={project.id}>
@@ -263,10 +275,14 @@ const ProjectsTable = () => {
     );
   }
 
+  // While the projects load: the same card, without rows yet.
   return (
-    <>
-      <h1>Loading...</h1>
-    </>
+    <Card className="shadow">
+      <CardHeader className="border-0">
+        <h3 className="mb-0 ml-2">Projects</h3>
+      </CardHeader>
+      <div style={{ minHeight: 200 }} />
+    </Card>
   );
 };
 

@@ -18,7 +18,7 @@ const Avatar = ({ src, firstName, lastName, size = "md", className = "" }) => {
 
   if (src && !failed) {
     return (
-      <span className={`avatar rounded-circle ${className}`} style={style}>
+      <span className={`avatar rounded-circle ${className}`} style={style} title={name}>
         <img
           alt={name || "Profile"}
           src={src}

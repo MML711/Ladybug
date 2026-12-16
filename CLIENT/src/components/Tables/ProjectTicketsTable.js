@@ -22,6 +22,7 @@ import {
 
 import PaginationComponent from "./PaginationComponent";
 import usePagination from "./usePagination";
+import { EmptyRow } from "../EmptyState";
 import CreateTicket from "../Forms/CreateTicket";
 import UpdateTicket from "../Forms/UpdateTicket";
 import API from "../../utils/API";
@@ -60,6 +61,9 @@ const ProjectTicketsTable = ({
       alert(msg || "Couldn't delete the ticket");
       return;
     }
+
+    // Opening the "⋮" menu selected this ticket; it's gone now.
+    setSelectedTicketId("");
 
     const projectTicketsRes = await API.getProjectTickets(projectId);
     setProjectTickets(projectTicketsRes);
@@ -104,6 +108,11 @@ const ProjectTicketsTable = ({
           </tr>
         </thead>
         <tbody>
+          {projectTickets.length === 0 && (
+            <EmptyRow colSpan={4} icon="ni ni-bullet-list-67">
+              No tickets yet. Add the first one with New Ticket.
+            </EmptyRow>
+          )}
           {ticketsData.map((ticket) => {
             return (
               <tr

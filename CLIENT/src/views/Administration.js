@@ -5,6 +5,7 @@ import "./Tables.css";
 
 // core components
 import Header from "components/Headers/Header.js";
+import EmptyState from "components/EmptyState";
 
 import API from "../utils/API";
 import { formatPhone, isValidPhone, toStoredPhone } from "../utils/phone";
@@ -175,21 +176,33 @@ const Administration = () => {
           <Row>
             <Col md="6" className="mb-4">
               <Card className="shadow">
-                <CardHeader className="mb-2">Organization</CardHeader>
-                <ListGroup className="m-4">
-                  {allDevs.map((dev, key) => {
+                <CardHeader>
+                  <h3 className="mb-0">People</h3>
+                </CardHeader>
+                {/* Buttons, so people can be picked with the keyboard too */}
+                <ListGroup tag="div" className="m-4">
+                  {allDevs.map((dev) => {
                     return (
                       <ListGroupItem
-                        className="listItem"
-                        as="li"
-                        key={key}
-                        id={dev.id}
+                        tag="button"
+                        type="button"
+                        action
+                        className="d-flex justify-content-between align-items-center"
+                        key={dev.id}
                         onClick={() => {
                           setSelectedDev(dev);
                         }}
                         active={dev.id === selectedDev.id}
                       >
-                        {dev.first_name} {dev.last_name}
+                        <span>
+                          {dev.first_name} {dev.last_name}
+                        </span>
+                        <small
+                          className="text-capitalize"
+                          style={{ opacity: 0.7 }}
+                        >
+                          {dev.user_authority}
+                        </small>
                       </ListGroupItem>
                     );
                   })}
@@ -198,7 +211,9 @@ const Administration = () => {
             </Col>
             <Col md="6">
               <Card className="shadow">
-                <CardHeader className="mb-2">Edit User Information</CardHeader>
+                <CardHeader>
+                  <h3 className="mb-0">Details</h3>
+                </CardHeader>
                 {selectedDev.id ? (
                   <div>
                     <Row className="m-4 ">
@@ -264,7 +279,7 @@ const Administration = () => {
                                   for="user_authority"
                                   className="text-muted"
                                 >
-                                  Authorization Level
+                                  Role
                                 </Label>
                                 <Input
                                   type="select"
@@ -298,7 +313,7 @@ const Administration = () => {
                           <Row>
                             <Col md="6">
                               <Button color="success" type="submit">
-                                Submit
+                                Save changes
                               </Button>
                             </Col>
                             <Col md="6" className="text-right">
@@ -308,7 +323,7 @@ const Administration = () => {
                                 onClick={removeUser}
                                 size="sm"
                               >
-                                Remove User
+                                Remove user
                               </Button>
                             </Col>
                           </Row>
@@ -317,11 +332,9 @@ const Administration = () => {
                     </Row>
                   </div>
                 ) : (
-                  <div>
-                    <Row className="m-4 ">
-                      <h4>No Dev Selected</h4>
-                    </Row>
-                  </div>
+                  <EmptyState icon="ni ni-circle-08">
+                    Select someone on the left to edit their details or role.
+                  </EmptyState>
                 )}
               </Card>
             </Col>

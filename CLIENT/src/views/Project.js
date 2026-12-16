@@ -15,9 +15,10 @@ import API from "../utils/API";
 const Project = () => {
   const projectId = useParams().id;
 
-  const [projectData, setProjectData] = useState({});
-  const [projectTeam, setProjectTeam] = useState([]);
-  const [projectTickets, setProjectTickets] = useState([]);
+  // null until loaded, so empty lists only show once we know they're empty.
+  const [projectData, setProjectData] = useState(null);
+  const [projectTeam, setProjectTeam] = useState(null);
+  const [projectTickets, setProjectTickets] = useState(null);
   const [isNewMemberOpen, setIsNewMemberOpen] = useState(false);
   const [isNewTicketOpen, setIsNewTicketOpen] = useState(false);
   const [isEditTicketOpen, setIsEditTicketOpen] = useState(false);
@@ -87,27 +88,33 @@ const Project = () => {
     const abortController = new AbortController();
 
     async function fetchTicket() {
-      try {
-        if (selectedTicketId) {
-          const ticket = await API.getTicket(
-            projectId,
-            selectedTicketId,
-            abortController
-          );
-          setSelectedTicket(ticket);
-          const comments = await API.getTicketComments(
-            selectedTicketId,
-            abortController
-          );
-          setComments(comments);
+      // No ticket selected (e.g. it was just deleted): clear the details.
+      if (!selectedTicketId) {
+        setSelectedTicket({});
+        setComments([]);
+        setAssignedDevs([]);
+        return;
+      }
 
-          //assigned Devs
-          const assignedDevs = await API.getDevAssignments(
-            selectedTicketId,
-            abortController
-          );
-          setAssignedDevs(assignedDevs);
-        }
+      try {
+        const ticket = await API.getTicket(
+          projectId,
+          selectedTicketId,
+          abortController
+        );
+        setSelectedTicket(ticket);
+
+        const comments = await API.getTicketComments(
+          selectedTicketId,
+          abortController
+        );
+        setComments(comments);
+
+        const assignedDevs = await API.getDevAssignments(
+          selectedTicketId,
+          abortController
+        );
+        setAssignedDevs(assignedDevs);
       } catch (err) {
         if (!abortController.signal.aborted) {
           console.log(`Error requesting project data: ${err}`);
@@ -156,6 +163,7 @@ const Project = () => {
           <Row className="mt-5">
             <Col xl="12">
               <SelectedTicket
+                hasTickets={projectTickets.length > 0}
                 selectedTicket={selectedTicket}
                 assignedDevs={assignedDevs}
                 comments={comments}
@@ -168,7 +176,9 @@ const Project = () => {
     );
   }
 
-  return <>Loading... </>;
+  // While loading: the page header with a blank title (a non-breaking space
+  // keeps its height), instead of a blank page.
+  return <Header title={" "} />;
 };
 
 export default Project;
