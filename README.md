@@ -16,11 +16,15 @@ It is built with React on the front end, and Node.js, Express and PostgreSQL on 
   **Live demo:** https://your-app.example.com
 -->
 
-<!--
-  Screenshots: save images in docs/screenshots/ and uncomment these lines.
-  ![Dashboard](docs/screenshots/dashboard.png)
-  ![Project page](docs/screenshots/project.png)
--->
+![A tour of Ladybug: signing in with the demo account, the dashboard's projects and charts, a project's team and tickets, then one ticket's details and comment thread](docs/screenshots/tour.gif)
+
+| Sign in | Dashboard |
+| --- | --- |
+| ![The sign-in page](docs/screenshots/sign-in.png) | ![The dashboard: every project with its team, and charts of your tickets by type, priority and status](docs/screenshots/dashboard.png) |
+| **Project** | **Administration** |
+| ![A project's team and tickets, with the selected ticket highlighted](docs/screenshots/project.png) | ![The Administration page: a list of people, and the selected person's details and role](docs/screenshots/administration.png) |
+
+The screenshots use the demo data from `npm run db:seed` (see [Getting started](#getting-started)).
 
 ## Features
 
@@ -29,10 +33,18 @@ It is built with React on the front end, and Node.js, Express and PostgreSQL on 
 - **Projects**: admins and project managers create, edit and delete projects, and pick each project's team.
 - **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, then assign developers to them.
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
-- **Dashboard**: a list of all projects, plus pie charts of your own tickets by type, priority and status.
+- **Dashboard**: a list of all projects, plus charts of your own tickets by type, priority and status, with a count for each.
 - **My tickets**: every ticket you have opened, across all projects, with how long each has been outstanding.
 - **Profile**: view your details and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage). Until then, your initials are shown.
 - **Administration**: admins can edit any user's details and role, and remove users.
+
+**Creating a ticket:** give it a title and description, pick its type and priority, and tick who works on it. It goes to the top of the project's list.
+
+![Creating a ticket: filling in the form, ticking two people to assign, then opening the new ticket from the top of the list](docs/screenshots/create-ticket.gif)
+
+**Commenting:** each ticket has its own thread, shown beside the ticket's details.
+
+![Commenting: opening a ticket, writing a reply to a question in its thread, and posting it](docs/screenshots/comment.gif)
 
 ## Roles and permissions
 
