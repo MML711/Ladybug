@@ -33,6 +33,7 @@ const ProjectTicketsTable = ({
   setProjectTickets,
   projectTeam,
   selectedTicket,
+  selectedTicketId,
   setSelectedTicketId,
   toggleCreateTicket,
   toggleEditTicket,
@@ -113,11 +114,15 @@ const ProjectTicketsTable = ({
             </EmptyRow>
           )}
           {ticketsData.map((ticket) => {
+            // The ticket shown in Ticket details below
+            const isSelected = String(ticket.id) === String(selectedTicketId);
+
             return (
               <tr
                 key={ticket.id}
                 id={ticket.id}
-                className="ticketRow"
+                className={isSelected ? "ticketRow is-selected" : "ticketRow"}
+                aria-current={isSelected ? "true" : undefined}
                 onClick={() => {
                   setSelectedTicketId(ticket.id);
                 }}

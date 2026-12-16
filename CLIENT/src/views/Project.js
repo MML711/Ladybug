@@ -145,6 +145,7 @@ const Project = () => {
                 setProjectTickets={setProjectTickets}
                 projectTeam={projectTeam}
                 selectedTicket={selectedTicket}
+                selectedTicketId={selectedTicketId}
                 setSelectedTicketId={setSelectedTicketId}
                 toggleEditTicket={toggleEditTicket}
                 toggleCreateTicket={toggleCreateTicket}

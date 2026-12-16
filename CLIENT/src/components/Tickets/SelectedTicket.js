@@ -101,27 +101,29 @@ export default function SelectedTicket({
                 <Card className="shadow p-4">
                   <h2 className="text-primary mb-4">{selectedTicket.title}</h2>
                   <Row className="mb-2">
-                    <Col md="3">
+                    <Col md="3" xl="4">
                       <h6 className="text-muted text-uppercase">Author</h6>
                       <p className="mb-3">
                         {selectedTicket.first_name} {selectedTicket.last_name}
                       </p>
                     </Col>
-                    <Col md="9">
+                    <Col md="9" xl="8">
                       <h6 className="text-muted text-uppercase">Description</h6>
                       <p>{selectedTicket.description}</p>
                     </Col>
                   </Row>
 
-                  {/* Two per row on narrow screens. A long badge ("additional
-                      info required") wraps instead of running into the next. */}
+                  {/* Four in a row when the card is full width, two per row
+                      when it's narrow (phones, and beside the comments on wide
+                      screens). A long badge ("additional info required")
+                      wraps instead of running into the next. */}
                   <Row className="mb-2">
                     {[
                       ["Status", selectedTicket.status],
                       ["Priority", selectedTicket.priority],
                       ["Type", selectedTicket.type],
                     ].map(([label, value]) => (
-                      <Col xs="6" md="3" className="mb-3" key={label}>
+                      <Col xs="6" md="3" xl="6" className="mb-3" key={label}>
                         <h6 className="text-muted text-uppercase">{label}</h6>
                         <span
                           className="badge badge-primary badge-pill text-left"
@@ -132,7 +134,7 @@ export default function SelectedTicket({
                       </Col>
                     ))}
 
-                    <Col xs="6" md="3" className="mb-3">
+                    <Col xs="6" md="3" xl="6" className="mb-3">
                       <h6 className="text-muted text-uppercase">
                         Time Estimate (Hours)
                       </h6>

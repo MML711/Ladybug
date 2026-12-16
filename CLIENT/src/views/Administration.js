@@ -261,53 +261,6 @@ const Administration = () => {
                               </FormGroup>
                             </Col>
                           </Row>
-                          <Row>
-                            <Col md="6">
-                              <FormGroup>
-                                <Label for="phone" className="text-muted">
-                                  Phone
-                                </Label>
-                                <PhoneField
-                                  id="phone"
-                                  name="phone"
-                                  autoComplete="off"
-                                  country={values.phoneCountry}
-                                  number={values.phone || ""}
-                                  onChange={({ country, number }) =>
-                                    setValues((current) => ({
-                                      ...current,
-                                      phoneCountry: country,
-                                      phone: number,
-                                    }))
-                                  }
-                                />
-                              </FormGroup>
-                            </Col>
-                            <Col md="6">
-                              <FormGroup>
-                                <Label
-                                  for="user_authority"
-                                  className="text-muted"
-                                >
-                                  Role
-                                </Label>
-                                <Input
-                                  type="select"
-                                  name="user_authority"
-                                  id="user_authority"
-                                  value={values.user_authority}
-                                  onChange={handleChange}
-                                >
-                                  <option value="admin">Admin</option>
-                                  <option value="project manager">
-                                    Project Manager
-                                  </option>
-                                  <option value="developer">Developer</option>
-                                </Input>
-                              </FormGroup>
-                            </Col>
-                          </Row>
-  
                           <FormGroup>
                             <Label for="email" className="text-muted">
                               Email
@@ -320,23 +273,60 @@ const Administration = () => {
                               onChange={handleChange}
                             />
                           </FormGroup>
-                          <Row>
-                            <Col md="6">
-                              <Button color="success" type="submit">
-                                Save changes
-                              </Button>
-                            </Col>
-                            <Col md="6" className="text-right">
-                              <Button
-                                color="danger"
-                                type="button"
-                                onClick={removeUser}
-                                size="sm"
-                              >
-                                Remove user
-                              </Button>
-                            </Col>
-                          </Row>
+
+                          {/* Full width: beside another field, the country
+                              picker left too little room for the number. */}
+                          <FormGroup>
+                            <Label for="phone" className="text-muted">
+                              Phone
+                            </Label>
+                            <PhoneField
+                              id="phone"
+                              name="phone"
+                              autoComplete="off"
+                              country={values.phoneCountry}
+                              number={values.phone || ""}
+                              onChange={({ country, number }) =>
+                                setValues((current) => ({
+                                  ...current,
+                                  phoneCountry: country,
+                                  phone: number,
+                                }))
+                              }
+                            />
+                          </FormGroup>
+
+                          <FormGroup>
+                            <Label for="user_authority" className="text-muted">
+                              Role
+                            </Label>
+                            <Input
+                              type="select"
+                              name="user_authority"
+                              id="user_authority"
+                              value={values.user_authority}
+                              onChange={handleChange}
+                            >
+                              <option value="admin">Admin</option>
+                              <option value="project manager">
+                                Project Manager
+                              </option>
+                              <option value="developer">Developer</option>
+                            </Input>
+                          </FormGroup>
+                          <div className="d-flex justify-content-between align-items-center">
+                            <Button color="success" type="submit">
+                              Save changes
+                            </Button>
+                            <Button
+                              color="danger"
+                              type="button"
+                              onClick={removeUser}
+                              size="sm"
+                            >
+                              Remove user
+                            </Button>
+                          </div>
                         </Form>
                       </Col>
                     </Row>
