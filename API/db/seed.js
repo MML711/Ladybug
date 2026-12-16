@@ -20,14 +20,16 @@ import pool from "../connect.js";
 const DEMO_PASSWORD = "ladybug-demo";
 
 // The first three are the accounts to sign in with, one per role.
+// Phone numbers are in the US and Canadian 555-0100 to 555-0199 range, which
+// is set aside for fiction: valid numbers, but nobody's real one.
 const USERS = {
-  maya: { first: "Maya", last: "Chen", email: "admin@example.com", role: "admin", phone: "+447700900101" },
-  daniel: { first: "Daniel", last: "Okafor", email: "manager@example.com", role: "project manager", phone: "+447700900102" },
-  sofia: { first: "Sofia", last: "Rossi", email: "developer@example.com", role: "developer", phone: "+447700900103" },
-  amara: { first: "Amara", last: "Mensah", email: "amara.mensah@example.com", role: "project manager", phone: "+447700900104" },
-  liam: { first: "Liam", last: "Novak", email: "liam.novak@example.com", role: "developer", phone: "+447700900105" },
-  priya: { first: "Priya", last: "Patel", email: "priya.patel@example.com", role: "developer", phone: "+447700900106" },
-  jonas: { first: "Jonas", last: "Weber", email: "jonas.weber@example.com", role: "developer", phone: "+447700900107" },
+  maya: { first: "Maya", last: "Chen", email: "admin@example.com", role: "admin", phone: "+14155550101" },
+  daniel: { first: "Daniel", last: "Okafor", email: "manager@example.com", role: "project manager", phone: "+12125550102" },
+  sofia: { first: "Sofia", last: "Rossi", email: "developer@example.com", role: "developer", phone: "+14165550103" },
+  amara: { first: "Amara", last: "Mensah", email: "amara.mensah@example.com", role: "project manager", phone: "+13125550104" },
+  liam: { first: "Liam", last: "Novak", email: "liam.novak@example.com", role: "developer", phone: "+16045550105" },
+  priya: { first: "Priya", last: "Patel", email: "priya.patel@example.com", role: "developer", phone: "+16175550106" },
+  jonas: { first: "Jonas", last: "Weber", email: "jonas.weber@example.com", role: "developer", phone: "+12065550107" },
 };
 
 const PROJECTS = {
