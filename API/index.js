@@ -1,45 +1,34 @@
+// Loads .env before the other imports run, so they can read process.env.
+import "dotenv/config";
 import express from "express";
-const app = express();
-
-import routes from "./routes/index.js";
-// import path from "path";
 import cors from "cors";
-import dotenv from "dotenv";
-dotenv.config();
-const PORT = process.env.PORT || 4001;
+import routes from "./routes/index.js";
 
-// middleware to acces req.body
+const app = express();
+const PORT = process.env.PORT || 4001;
+const CLIENT_URL = process.env.CLIENT_URL;
+
+if (!CLIENT_URL) {
+  console.warn("CLIENT_URL isn't set, so browsers can't call the API. See .env.example.");
+}
+
+// Parses JSON and form bodies into req.body.
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", `${process.env.CLIENT_URL}`);
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Origin, X-Requested-With, Content-Type, Accept, Authorization, token"
-  );
-  res.header("Access-Control-Allow-Methods", "POST, GET, PUT, DELETE, PATCH, OPTIONS");
-  next();
-});
-
-//middleware to handle any CORS issues
+// Lets the React app, and only the React app, call the API from the
+// browser. Without CLIENT_URL it allows no site at all: given no origin,
+// the cors package would allow every site.
 app.use(
   cors({
-    origin: `${process.env.CLIENT_URL}`,
-    methods: `POST,GET,PUT,DELETE,PATCH,OPTIONS`,
-    allowedHeaders: `Origin,X-Requested-With,Content-Type,Accept,Authorization,token`,
+    origin: CLIENT_URL || false,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    // The app sends JSON, and its login token in a "token" header.
+    allowedHeaders: ["Content-Type", "token"],
   })
 );
 
 app.use("/api", routes);
-
-/* if (process.env.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "client/build")));
-}
-
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "client/build/index.html"));
-}); */
 
 app.listen(PORT, () => {
   console.log(`API Server now listening on port ${PORT}`);
