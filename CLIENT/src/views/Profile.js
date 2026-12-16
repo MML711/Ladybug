@@ -33,7 +33,7 @@ import {
   ModalBody,
 } from "reactstrap";
 // core components
-import UserHeader from "components/Headers/UserHeader.js";
+import Header from "components/Headers/Header.js";
 import Avatar from "components/Avatar";
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "context/AuthContext";
@@ -41,7 +41,7 @@ import API from "utils/API";
 import UpdatePhoto from "components/Forms/UpdatePhoto";
 
 const Profile = () => {
-  const { setValues: setNavbarUser } = useContext(AuthContext);
+  const { userValue, setValues: setNavbarUser } = useContext(AuthContext);
   const [values, setValues] = useState({});
   const [isEditPhotoOpen, setIsEditPhotoOpen] = useState(false);
 
@@ -77,7 +77,10 @@ const Profile = () => {
 
   return (
     <>
-      <UserHeader />
+      <Header
+        title={`Hello ${userValue?.first_name || ""}`}
+        subtitle="Your details and role. If any of them need to change, please contact an admin."
+      />
       {/* Page content */}
       <Container className="mt--7" fluid>
         <Row>

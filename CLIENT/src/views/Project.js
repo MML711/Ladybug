@@ -125,21 +125,9 @@ const Project = () => {
   if (projectData && projectTeam && projectTickets) {
     return (
       <>
-        <Header />
-        <Container className="mt--9 vh-70" fluid>
-          <Row className="mt-0" id={projectData.id}>
-            <Col>
-              <h1 className="text-white d-none d-lg-inline-block">
-                {projectData.name}
-              </h1>
-            </Col>
-            <Col>
-              <h2 className="text-white d-none d-lg-inline-block">
-                {projectData.description}
-              </h2>
-            </Col>
-          </Row>
-          <Row>
+        <Header title={projectData.name} subtitle={projectData.description} />
+        <Container className="mt--7 vh-70" fluid>
+          <Row id={projectData.id}>
             <Col xl="4" className="mt-3">
               <ProjectTeamTable
                 projectTeam={projectTeam}

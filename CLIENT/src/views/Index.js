@@ -85,7 +85,10 @@ const Index = (props) => {
 
   return (
     <>
-      <Header />
+      <Header
+        title="Dashboard"
+        subtitle="Every project, and your tickets by type, priority and status."
+      />
       {/* Page content */}
       <Container className="mt--7 h-100" fluid>
         <Row>

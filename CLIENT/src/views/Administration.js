@@ -141,7 +141,10 @@ const Administration = () => {
     };
     return (
       <>
-        <Header />
+        <Header
+          title="Administration"
+          subtitle="Edit users' details and roles, or remove users."
+        />
         {/* Page content */}
         <Container className="mt--7" fluid>
           <Row>
