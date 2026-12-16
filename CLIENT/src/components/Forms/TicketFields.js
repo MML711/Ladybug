@@ -23,6 +23,7 @@ const TicketFields = ({ values, errors, handleChange, setFields, team }) => (
         type="text"
         name="title"
         placeholder="What's wrong, or what's needed?"
+        maxLength={255}
         value={values.title}
         onChange={handleChange}
       />

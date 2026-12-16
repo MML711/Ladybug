@@ -28,27 +28,35 @@ const CreateTicket = (props) => {
   );
 
   async function submit() {
-    if (isSubmitting === true) return;
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
 
-    const { assignees } = values;
+    try {
+      const response = await API.createTicket(projectId, values);
+      const created = await response.json().catch(() => ({}));
 
-    const { id } = await API.createTicket(projectId, values);
+      // On failure the form stays open, so nothing typed is lost.
+      if (!response.ok) {
+        alert(created.msg || "Couldn't create the ticket");
+        return;
+      }
 
-    for (let i = 0; i < assignees.length; i++) {
-      const devId = { devId: assignees[i] };
-      await API.createDevAssignment(id, devId);
+      await Promise.all(
+        values.assignees.map((devId) =>
+          API.createDevAssignment(created.id, { devId })
+        )
+      );
+
+      props.setProjectTickets(await API.getProjectTickets(projectId));
+
+      // Closing unmounts the form, so it starts afresh next time it opens.
+      props.toggle();
+    } catch (err) {
+      alert("Couldn't reach the server. The ticket wasn't created.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const projectTicketsRes = await API.getProjectTickets(projectId);
-
-    props.setProjectTickets(projectTicketsRes);
-
-    // Closing unmounts the form, so it starts afresh next time it opens.
-    props.toggle();
-
-    setIsSubmitting(false);
   }
 
   return (
@@ -62,7 +70,7 @@ const CreateTicket = (props) => {
           team={props.team}
         />
 
-        <Button color="success" type="submit">
+        <Button color="success" type="submit" disabled={isSubmitting}>
           Submit
         </Button>
       </Form>

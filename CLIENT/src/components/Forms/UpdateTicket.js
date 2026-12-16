@@ -41,24 +41,32 @@ const UpdateTicket = (props) => {
 
     setIsSubmitting(true);
 
-    const { assignees } = values;
-    try {
-      await API.updateTicket(projectId, props.ticketData.id, values);
-      await API.removeAllDevAssignments(props.ticketData.id);
+    const ticketId = props.ticketData.id;
 
-      for (let i = 0; i < assignees.length; i++) {
-        const devId = { devId: assignees[i] };
-        await API.createDevAssignment(props.ticketData.id, devId);
+    try {
+      const response = await API.updateTicket(projectId, ticketId, values);
+
+      // On failure the form stays open, so the changes aren't lost.
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't save the ticket");
+        return;
       }
 
-      const projectTicketsRes = await API.getProjectTickets(projectId);
+      // Replace the assignees with the ones picked now.
+      await API.removeAllDevAssignments(ticketId);
+      await Promise.all(
+        values.assignees.map((devId) =>
+          API.createDevAssignment(ticketId, { devId })
+        )
+      );
 
-      props.setProjectTickets(projectTicketsRes);
+      props.setProjectTickets(await API.getProjectTickets(projectId));
 
       // Closing unmounts the form, so it starts afresh next time it opens.
       props.toggle();
     } catch (err) {
-      console.log(err);
+      alert("Couldn't reach the server. Your changes weren't saved.");
     } finally {
       setIsSubmitting(false);
     }
@@ -75,7 +83,7 @@ const UpdateTicket = (props) => {
           team={props.team}
         />
 
-        <Button color="success" type="submit">
+        <Button color="success" type="submit" disabled={isSubmitting}>
           Submit
         </Button>
       </Form>
