@@ -118,6 +118,22 @@ Then create the database and its tables. This uses the connection details in `.e
 npm run db:setup
 ```
 
+To try the app with sample data, also run:
+
+```bash
+npm run db:seed
+```
+
+This adds four projects with teams, tickets and comments, and an account for each role. They all use the password `ladybug-demo`:
+
+| Role            | Email                   |
+| --------------- | ----------------------- |
+| Admin           | `admin@example.com`     |
+| Project manager | `manager@example.com`   |
+| Developer       | `developer@example.com` |
+
+Run it again to reset the demo data, or run `npm run db:seed -- --remove` to remove it. It never touches other accounts or projects.
+
 ### 3. Set up the frontend
 
 In a second terminal:
@@ -141,6 +157,8 @@ npm start        # App on http://localhost:3000, opens in your browser
 ```
 
 ### 5. Create your first admin
+
+If you added the demo data, sign in as `admin@example.com` and skip this step.
 
 Every new account starts as a developer. To reach the Administration page:
 
@@ -281,6 +299,7 @@ All endpoints are under `/api`. Every endpoint except sign-up and login needs th
 | --------- | ------------------ | ------------ |
 | `API/`    | `npm start`        | Runs the API with nodemon, restarting on file changes |
 | `API/`    | `npm run db:setup` | Creates the database if needed and applies `db/schema.sql` |
+| `API/`    | `npm run db:seed`  | Adds demo data, or resets it. Add `-- --remove` to remove it |
 | `CLIENT/` | `npm start`        | Runs the React development server |
 | `CLIENT/` | `npm run build`    | Builds the production bundle into `CLIENT/build/` |
 
