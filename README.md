@@ -162,7 +162,7 @@ The default `.env` points the app at the API on `http://localhost:4001`, so you 
 
 ```bash
 # Terminal 1, in API/
-npm start        # API on http://localhost:4001, restarts on file changes
+npm run dev      # API on http://localhost:4001, restarts on file changes
 
 # Terminal 2, in CLIENT/
 npm start        # App on http://localhost:3000, opens in your browser
@@ -309,7 +309,8 @@ All endpoints are under `/api`. Every endpoint except sign-up and login needs th
 
 | Folder    | Command            | What it does |
 | --------- | ------------------ | ------------ |
-| `API/`    | `npm start`        | Runs the API with nodemon, restarting on file changes |
+| `API/`    | `npm run dev`      | Runs the API with nodemon, restarting on file changes |
+| `API/`    | `npm start`        | Runs the API with Node, as a host does |
 | `API/`    | `npm run db:setup` | Creates the database if needed and applies `db/schema.sql` |
 | `API/`    | `npm run db:seed`  | Adds demo data, or resets it. Add `-- --remove` to remove it |
 | `CLIENT/` | `npm start`        | Runs the React development server |
@@ -320,7 +321,7 @@ All endpoints are under `/api`. Every endpoint except sign-up and login needs th
 The API and the frontend deploy separately:
 
 - **Database:** create a hosted PostgreSQL database and run `API/db/schema.sql` against it once.
-- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL` (the deployed frontend's address).
+- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL` (the deployed frontend's address). Start it with `npm start`, which uses plain Node; nodemon is only for development.
 - **Frontend:** set `REACT_APP_SERVER_URL` to the deployed API's address *before* running `npm run build`, because Create React App bakes it into the bundle. Then serve `CLIENT/build/` from any static host.
 
 ## Credits

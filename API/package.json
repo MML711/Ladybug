@@ -1,17 +1,16 @@
 {
-  "name": "api",
+  "name": "ladybug-api",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
+  "description": "Ladybug's Express and PostgreSQL API",
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon index.js",
+    "start": "node index.js",
+    "dev": "nodemon index.js",
     "db:setup": "node db/setup.js",
     "db:seed": "node db/seed.js"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -19,8 +18,9 @@
     "dotenv": "^16.1.4",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.0",
-    "moment": "^2.29.4",
-    "nodemon": "^2.0.22",
     "pg": "^8.11.0"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
   }
 }
