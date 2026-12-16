@@ -215,13 +215,13 @@ const Profile = () => {
                             className="form-control-label"
                             htmlFor="input-user-authority"
                           >
-                            User role
+                            Role
                           </label>
                           <Input
-                            className="form-control-alternative"
+                            className="form-control-alternative text-capitalize"
                             defaultValue={values.user_authority}
-                            id="input-user_authority"
-                            placeholder="User Authority"
+                            id="input-user-authority"
+                            placeholder="Role"
                             type="text"
                             readOnly={true}
                           />

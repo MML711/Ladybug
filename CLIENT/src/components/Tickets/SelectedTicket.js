@@ -113,27 +113,26 @@ export default function SelectedTicket({
                     </Col>
                   </Row>
 
+                  {/* Two per row on narrow screens. A long badge ("additional
+                      info required") wraps instead of running into the next. */}
                   <Row className="mb-2">
-                    <Col md="3" sm="3" xs="3">
-                      <h6 className="text-muted text-uppercase">Status</h6>
-                      <span className="mr-1 mb-2 badge badge-primary badge-pill">
-                        {selectedTicket.status}
-                      </span>
-                    </Col>
-                    <Col md="3" sm="3" xs="3">
-                      <h6 className="text-muted text-uppercase">Priority</h6>
-                      <span className="mr-1 mb-2 badge badge-primary badge-pill">
-                        {selectedTicket.priority}
-                      </span>
-                    </Col>
-                    <Col md="3" sm="3" xs="3">
-                      <h6 className="text-muted text-uppercase">Type</h6>
-                      <span className="mr-1 mb-2 badge badge-primary badge-pill">
-                        {selectedTicket.type}
-                      </span>
-                    </Col>
+                    {[
+                      ["Status", selectedTicket.status],
+                      ["Priority", selectedTicket.priority],
+                      ["Type", selectedTicket.type],
+                    ].map(([label, value]) => (
+                      <Col xs="6" md="3" className="mb-3" key={label}>
+                        <h6 className="text-muted text-uppercase">{label}</h6>
+                        <span
+                          className="badge badge-primary badge-pill text-left"
+                          style={{ whiteSpace: "normal", lineHeight: 1.4 }}
+                        >
+                          {value}
+                        </span>
+                      </Col>
+                    ))}
 
-                    <Col md="3">
+                    <Col xs="6" md="3" className="mb-3">
                       <h6 className="text-muted text-uppercase">
                         Time Estimate (Hours)
                       </h6>
