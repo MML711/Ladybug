@@ -19,24 +19,26 @@
 // reactstrap components
 import useForm from "../components/Forms/useForm";
 import registerValidation from "../utils/formValidation/registerValidation";
-import { toStoredPhone } from "utils/phone";
+import { DEFAULT_COUNTRY, toStoredPhone } from "utils/phone";
 import API from "utils/API";
 import { Link } from "react-router-dom";
 
-import { Button, Form, Row, Col } from "reactstrap";
+import { Button, Form, FormGroup, Row, Col } from "reactstrap";
 import AuthField from "components/Forms/AuthField";
+import PhoneField from "components/Forms/PhoneField";
 
 const Register = (props) => {
   const initialValues = {
     firstName: "",
     lastName: "",
+    phoneCountry: DEFAULT_COUNTRY,
     phone: "",
     email: "",
     password: "",
     confirmPassword: "",
   };
 
-  const { handleChange, handleSubmit, values, errors } = useForm(
+  const { handleChange, setFields, handleSubmit, values, errors } = useForm(
     submit,
     initialValues,
     registerValidation
@@ -49,8 +51,8 @@ const Register = (props) => {
       lastName: values.lastName,
       email: values.email,
       password: values.password,
-      // Stored in international format, e.g. +48512345678
-      phone: toStoredPhone(values.phone),
+      // Stored in international format, e.g. +14155550101
+      phone: toStoredPhone(values.phone, values.phoneCountry),
     });
 
     if (response.ok) {
@@ -105,14 +107,22 @@ const Register = (props) => {
             />
           </Col>
           <Col md={6}>
-            <AuthField
-              icon="ni ni-mobile-button"
-              name="phone"
-              type="tel"
-              placeholder="Phone number"
-              autoComplete="tel"
-              {...fieldProps}
-            />
+            <FormGroup className="mb-3">
+              <PhoneField
+                alternative
+                id="phone"
+                name="phone"
+                placeholder="Phone number"
+                country={values.phoneCountry}
+                number={values.phone}
+                onChange={({ country, number }) =>
+                  setFields({ phoneCountry: country, phone: number })
+                }
+              />
+              {errors.phone && (
+                <div style={{ fontSize: 12, color: "red" }}>{errors.phone}</div>
+              )}
+            </FormGroup>
           </Col>
         </Row>
         <Row form>

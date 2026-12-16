@@ -1,3 +1,25 @@
+/* PhoneField: the country picker. The real <select> covers the "US +1"
+   label, invisibly, so clicking the label opens the list. */
+.phone-country {
+    position: relative;
+    color: #525f7f;
+    cursor: pointer;
+}
+
+.phone-country select {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.phone-country:focus-within {
+    color: #5e72e4;
+}
+
 /* PeoplePicker: a list of people with a checkbox each. Every row is a
    <label>, so a click anywhere on it ticks the box. */
 .people-picker {

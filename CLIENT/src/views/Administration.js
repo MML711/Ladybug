@@ -8,7 +8,8 @@ import Header from "components/Headers/Header.js";
 import EmptyState from "components/EmptyState";
 
 import API from "../utils/API";
-import { formatPhone, isValidPhone, toStoredPhone } from "../utils/phone";
+import { isValidPhone, splitPhone, toStoredPhone } from "../utils/phone";
+import PhoneField from "components/Forms/PhoneField";
 
 // reactstrap components
 import {
@@ -51,9 +52,10 @@ const Administration = () => {
     const [values, setValues] = useState({});
 
     // The form starts with the selected person's details, the phone number
-    // written out for reading ("+48 512 345 678").
+    // split into its country and the number ("US", "(415) 555-0101").
     useEffect(() => {
-      setValues({ ...selectedDev, phone: formatPhone(selectedDev.phone) });
+      const { country, number } = splitPhone(selectedDev.phone);
+      setValues({ ...selectedDev, phoneCountry: country, phone: number });
     }, [selectedDev]);
   
     useEffect(() => {
@@ -118,8 +120,8 @@ const Administration = () => {
       if (!/^\S+@\S+\.\S+$/.test(values.email?.trim() || "")) {
         return "Enter a valid email address";
       }
-      if (values.phone && !isValidPhone(values.phone)) {
-        return "Enter a valid phone number, e.g. +48 512 345 678";
+      if (values.phone && !isValidPhone(values.phone, values.phoneCountry)) {
+        return "Enter a valid phone number for the country you picked";
       }
       return null;
     };
@@ -136,7 +138,9 @@ const Administration = () => {
       const changes = {
         first_name: values.first_name.trim(),
         last_name: values.last_name.trim(),
-        phone: values.phone ? toStoredPhone(values.phone) : null,
+        phone: values.phone
+          ? toStoredPhone(values.phone, values.phoneCountry)
+          : null,
         email: values.email.trim(),
         user_authority: values.user_authority,
       };
@@ -263,13 +267,19 @@ const Administration = () => {
                                 <Label for="phone" className="text-muted">
                                   Phone
                                 </Label>
-                                <Input
-                                  type="tel"
-                                  name="phone"
+                                <PhoneField
                                   id="phone"
+                                  name="phone"
                                   autoComplete="off"
-                                  value={values.phone || ""}
-                                  onChange={handleChange}
+                                  country={values.phoneCountry}
+                                  number={values.phone || ""}
+                                  onChange={({ country, number }) =>
+                                    setValues((current) => ({
+                                      ...current,
+                                      phoneCountry: country,
+                                      phone: number,
+                                    }))
+                                  }
                                 />
                               </FormGroup>
                             </Col>

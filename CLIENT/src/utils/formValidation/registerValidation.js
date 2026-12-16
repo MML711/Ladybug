@@ -15,8 +15,8 @@ export default async function validate(values) {
 
   if (!values.phone) {
     errors.phone = "Phone number is required";
-  } else if (!isValidPhone(values.phone)) {
-    errors.phone = "Enter a valid phone number";
+  } else if (!isValidPhone(values.phone, values.phoneCountry)) {
+    errors.phone = "Enter a valid phone number for the country you picked";
   }
 
   if (!values.email) {
