@@ -33,6 +33,8 @@ export default function SelectedTicket({
   };
 
   const deleteComment = async (commentId) => {
+    if (!window.confirm("Delete this comment?")) return;
+
     try {
       const response = await API.deleteComment(selectedTicket.id, commentId);
 

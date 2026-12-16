@@ -109,9 +109,14 @@ const ProjectsTable = () => {
     };
   }, [isNewProjectOpen, selectedProjectId]);
 
-  const deleteProject = async (projectId) => {
+  const deleteProject = async (project) => {
+    const sure = window.confirm(
+      `Delete "${project.name}"? Its tickets and comments are deleted too. This can't be undone.`
+    );
+    if (!sure) return;
+
     try {
-      const response = await API.deleteProject(projectId);
+      const response = await API.deleteProject(project.id);
 
       if (!response.ok) {
         const { msg } = await response.json().catch(() => ({}));
@@ -223,7 +228,7 @@ const ProjectsTable = () => {
                             </DropdownItem>
                             <DropdownItem
                               onClick={() => {
-                                deleteProject(project.id);
+                                deleteProject(project);
                               }}
                             >
                               Delete Project

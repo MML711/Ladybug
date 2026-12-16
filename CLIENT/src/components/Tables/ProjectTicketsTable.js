@@ -60,8 +60,13 @@ const ProjectTicketsTable = ({
     );
   }, [projectTickets, currentTicketPage]);
 
-  const deleteTicket = async (ticketId) => {
-    const response = await API.deleteTicket(projectId, ticketId);
+  const deleteTicket = async (ticket) => {
+    const sure = window.confirm(
+      `Delete the ticket "${ticket.title}" and its comments? This can't be undone.`
+    );
+    if (!sure) return;
+
+    const response = await API.deleteTicket(projectId, ticket.id);
 
     if (!response.ok) {
       const { msg } = await response.json().catch(() => ({}));
@@ -157,10 +162,10 @@ const ProjectTicketsTable = ({
                       {(canManage || ticket.user_id === userId) && (
                         <DropdownItem
                           onClick={() => {
-                            deleteTicket(ticket.id);
+                            deleteTicket(ticket);
                           }}
                         >
-                          Remove Ticket
+                          Delete Ticket
                         </DropdownItem>
                       )}
                     </DropdownMenu>

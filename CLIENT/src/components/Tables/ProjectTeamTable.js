@@ -50,8 +50,13 @@ function ProjectTeamTable({
     );
   }, [projectTeam, currentTeamMembersPage]);
 
-  const removeTeamMember = async (projectId, userId) => {
-    const response = await API.removeTeamMember(projectId, userId);
+  const removeTeamMember = async (user) => {
+    const sure = window.confirm(
+      `Remove ${user.first_name} ${user.last_name} from this project's team?`
+    );
+    if (!sure) return;
+
+    const response = await API.removeTeamMember(projectId, user.user_id);
 
     if (!response.ok) {
       const { msg } = await response.json().catch(() => ({}));
@@ -127,9 +132,7 @@ function ProjectTeamTable({
                       </DropdownToggle>
                       <DropdownMenu className="dropdown-menu-arrow" right>
                         <DropdownItem
-                          onClick={() =>
-                            removeTeamMember(projectId, user.user_id)
-                          }
+                          onClick={() => removeTeamMember(user)}
                         >
                           Remove Team Member
                         </DropdownItem>

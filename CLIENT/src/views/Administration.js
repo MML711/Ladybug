@@ -25,16 +25,28 @@ import {
   Col,
 } from "reactstrap";
 
+const NO_USER = {
+  id: "",
+  first_name: "",
+  last_name: "",
+  phone: "",
+  email: "",
+  user_authority: "",
+};
+
+const TOAST_OPTIONS = {
+  position: "top-right",
+  autoClose: 5000,
+  hideProgressBar: false,
+  closeOnClick: true,
+  pauseOnHover: true,
+  draggable: true,
+  progress: undefined,
+};
+
 const Administration = () => {
     const [allDevs, setAllDevs] = useState([]);
-    const [selectedDev, setSelectedDev] = useState({
-      id: "",
-      first_name: "",
-      last_name: "",
-      phone: "",
-      email: "",
-      user_authority: "",
-    });
+    const [selectedDev, setSelectedDev] = useState(NO_USER);
     const [values, setValues] = useState({});
   
     //phone number client format handling
@@ -67,34 +79,28 @@ const Administration = () => {
       };
     }, []);
   
-    const removeUser = async (id) => {
-      if (window.confirm("Are you sure you want to remove user?")) {
-        try {
-          const response = await API.removeUser(id);
-          const { msg } = await response.json().catch(() => ({}));
-          const toastOptions = {
-            position: "top-right",
-            autoClose: 5000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-          };
+    const removeUser = async () => {
+      const name = `${selectedDev.first_name} ${selectedDev.last_name}`;
+      const sure = window.confirm(
+        `Remove ${name}? Their account is deleted. This can't be undone.`
+      );
+      if (!sure) return;
 
-          if (response.ok) {
-            toast.success("User removed", toastOptions);
-          } else {
-            toast.error(msg || "Couldn't remove the user", toastOptions);
-          }
-  
-          const organization = await API.getUsers();
-          setAllDevs(organization);
-        } catch (err) {
-          console.log("User deletion failed ");
+      try {
+        const response = await API.removeUser(selectedDev.id);
+        const { msg } = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          toast.success(`${name} was removed`, TOAST_OPTIONS);
+          setSelectedDev(NO_USER);
+        } else {
+          toast.error(msg || "Couldn't remove the user", TOAST_OPTIONS);
         }
-      } else {
-        console.log("Deletion aborted");
+
+        const organization = await API.getUsers();
+        setAllDevs(organization);
+      } catch (err) {
+        toast.error("Couldn't reach the server", TOAST_OPTIONS);
       }
     };
   
