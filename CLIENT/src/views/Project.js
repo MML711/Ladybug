@@ -97,23 +97,15 @@ const Project = () => {
       }
 
       try {
-        const ticket = await API.getTicket(
-          projectId,
-          selectedTicketId,
-          abortController
-        );
+        // Loaded together and shown together, so the details, comments and
+        // assignees always belong to the same ticket.
+        const [ticket, comments, assignedDevs] = await Promise.all([
+          API.getTicket(projectId, selectedTicketId, abortController),
+          API.getTicketComments(selectedTicketId, abortController),
+          API.getDevAssignments(selectedTicketId, abortController),
+        ]);
         setSelectedTicket(ticket);
-
-        const comments = await API.getTicketComments(
-          selectedTicketId,
-          abortController
-        );
         setComments(comments);
-
-        const assignedDevs = await API.getDevAssignments(
-          selectedTicketId,
-          abortController
-        );
         setAssignedDevs(assignedDevs);
       } catch (err) {
         if (!abortController.signal.aborted) {
@@ -127,7 +119,9 @@ const Project = () => {
     return () => {
       abortController.abort();
     };
-  }, [selectedTicketId, projectId]);
+    // projectTickets: after a ticket is edited the list reloads, and so do
+    // its details, so they show the changes.
+  }, [selectedTicketId, projectId, projectTickets]);
 
   if (projectData && projectTeam && projectTickets) {
     return (
@@ -154,7 +148,12 @@ const Project = () => {
                 setSelectedTicketId={setSelectedTicketId}
                 toggleEditTicket={toggleEditTicket}
                 toggleCreateTicket={toggleCreateTicket}
-                isEditTicketOpen={isEditTicketOpen}
+                // Edit Ticket opens once the ticket picked from the "⋮"
+                // menu has loaded, never with the one picked before it.
+                isEditTicketOpen={
+                  isEditTicketOpen &&
+                  String(selectedTicket.id) === String(selectedTicketId)
+                }
                 isNewTicketOpen={isNewTicketOpen}
                 assignedDevs={assignedDevs}
               />

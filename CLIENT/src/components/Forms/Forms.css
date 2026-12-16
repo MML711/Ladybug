@@ -1,0 +1,38 @@
+/* PeoplePicker: a list of people with a checkbox each. Every row is a
+   <label>, so a click anywhere on it ticks the box. */
+.people-picker {
+    max-height: 15rem;
+    overflow-y: auto;
+    border: 1px solid #cad1d7;
+    border-radius: 0.375rem;
+}
+
+.people-picker-item {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #e9ecef;
+    cursor: pointer;
+}
+
+.people-picker-item:last-child {
+    border-bottom: 0;
+}
+
+.people-picker-item:hover {
+    background-color: #f6f9fc;
+}
+
+.people-picker-item.is-selected {
+    background-color: #f0f2fd;
+}
+
+.people-picker-item input {
+    flex-shrink: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-right: 0.75rem;
+    accent-color: #5e72e4;
+    cursor: pointer;
+}

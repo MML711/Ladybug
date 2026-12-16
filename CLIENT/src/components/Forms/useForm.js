@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { AsYouType } from "libphonenumber-js";
 
 const useForm = (callback, initialValues, validate) => {
   const [values, setValues] = useState(initialValues);
@@ -9,38 +8,20 @@ const useForm = (callback, initialValues, validate) => {
 
   const [isSubmitting, setIsSubmitting] = useState(false); //isolates the submit callback function to only run if there is an error change.
 
-  let asYouType = new AsYouType("US");
-
+  // For ordinary inputs: <Input name="title" onChange={handleChange} />
   const handleChange = (event) => {
-    if (event.target.getAttribute("type") === "phone") {
-      let phone = asYouType.input(event.target.value);
+    const { name, type, value, checked } = event.target;
 
-      setValues({ ...values, phone });
-    } else {
-      let value;
-
-      if (event.target.type === "checkbox") {
-        value = event.target.checked;
-      } else if (
-        event.target.type === "select" ||
-        event.target.type === "select-multiple"
-      ) {
-        value = Array.from(
-          event.target.selectedOptions,
-          (option) => option.value
-        );
-      } else {
-        value = event.target.value;
-      }
-
-      const name = event.target.name;
-
-      setValues({
-        ...values,
-        [name]: value,
-      });
-    }
+    setValues((current) => ({
+      ...current,
+      [name]: type === "checkbox" ? checked : value,
+    }));
   };
+
+  // For fields that aren't a single input (the phone number and its
+  // country, a list of people): setFields({ assignees: [3, 5] })
+  const setFields = (changes) =>
+    setValues((current) => ({ ...current, ...changes }));
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -59,6 +40,7 @@ const useForm = (callback, initialValues, validate) => {
 
   return {
     handleChange,
+    setFields,
     handleSubmit,
     values,
     errors,

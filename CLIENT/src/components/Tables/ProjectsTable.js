@@ -35,7 +35,7 @@ const ProjectsTable = () => {
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState(null);
-  const [selectedProjectData, setSelectedProjectData] = useState([]);
+  const [selectedProjectData, setSelectedProjectData] = useState(null);
   const [selectedProjectTeam, setSelectedProjectTeam] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
 
@@ -71,6 +71,10 @@ const ProjectsTable = () => {
   useEffect(() => {
     let isRendered = true;
     async function fetchProject() {
+      // Forget the last project's details, so the Edit Project form waits
+      // for this one's instead of opening with the old ones.
+      setSelectedProjectData(null);
+
       if (selectedProjectId) {
         try {
           const [projectData, projectTeam] = await Promise.all([
@@ -244,20 +248,29 @@ const ProjectsTable = () => {
               })}
             </tbody>
           </Table>
+          {/* Opens once the chosen project's details have loaded */}
           <Modal
-            isOpen={isEditProjectOpen && selectedProjectData !== null}
+            isOpen={
+              isEditProjectOpen &&
+              String(selectedProjectData?.id) === String(selectedProjectId)
+            }
             toggle={toggleEditProject}
           >
             <Container className="m-4 align-self-center" fluid>
               <ModalHeader toggle={toggleEditProject}>Edit Project</ModalHeader>
-              <UpdateProject
-                toggle={toggleEditProject}
-                setProjects={setProjects}
-                resetProjectId={resetProjectId}
-                projectData={selectedProjectData}
-                projectTeam={selectedProjectTeam}
-                allUsers={allUsers}
-              />
+              {/* The form also renders while the window fades out after a
+                  save, by which time the project has been cleared. */}
+              {selectedProjectData && (
+                <UpdateProject
+                  key={selectedProjectData.id}
+                  toggle={toggleEditProject}
+                  setProjects={setProjects}
+                  resetProjectId={resetProjectId}
+                  projectData={selectedProjectData}
+                  projectTeam={selectedProjectTeam}
+                  allUsers={allUsers}
+                />
+              )}
             </Container>
           </Modal>
           {pageCount > 1 && (

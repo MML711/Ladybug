@@ -11,31 +11,15 @@ import {
   Button,
 } from "reactstrap";
 import API from "../../utils/API";
+import PeoplePicker, { toPeople } from "./PeoplePicker";
 
 const CreateProject = (props) => {
   const [values, setValues] = useState({ name: "", description: "", team: [] });
   const [availableTeamMembers, setAvailableTeamMembers] = useState([]);
 
   const handleChange = (event) => {
-    let value;
-
-    if (
-      event.target.type === "select" ||
-      event.target.type === "select-multiple"
-    ) {
-      value = Array.from(
-        event.target.selectedOptions,
-        (option) => option.value
-      );
-    } else {
-      value = event.target.value;
-    }
-    const name = event.target.name;
-
-    setValues({
-      ...values,
-      [name]: value,
-    });
+    const { name, value } = event.target;
+    setValues((current) => ({ ...current, [name]: value }));
   };
 
   useEffect(() => {
@@ -59,9 +43,12 @@ const CreateProject = (props) => {
     try {
       let projectId = await API.createProject(values);
 
-      values.team.forEach(async (userId) => {
-        await API.addTeamMember(projectId.id, { userId });
-      });
+      // Wait for every team member to be added before the list reloads.
+      await Promise.all(
+        values.team.map((userId) =>
+          API.addTeamMember(projectId.id, { userId })
+        )
+      );
     } catch (err) {
       console.log(err);
     }
@@ -114,23 +101,15 @@ const CreateProject = (props) => {
         <Row>
           <Col>
             <FormGroup>
-              <Label for="team">Add Team Members</Label>
-              <Input
-                type="select"
-                name="team"
+              <Label>Team Members</Label>
+              <PeoplePicker
                 id="team"
-                value={values.team}
-                onChange={handleChange}
-                multiple
-              >
-                {availableTeamMembers.map((user, key) => {
-                  return (
-                    <option key={key} value={user.id}>
-                      {user.first_name} {user.last_name}
-                    </option>
-                  );
-                })}
-              </Input>
+                label="Team members"
+                people={toPeople(availableTeamMembers)}
+                selected={values.team}
+                onChange={(team) => setValues((v) => ({ ...v, team }))}
+                emptyText="There's no one to add yet."
+              />
             </FormGroup>
           </Col>
         </Row>

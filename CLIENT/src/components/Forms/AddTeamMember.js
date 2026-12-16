@@ -1,19 +1,26 @@
 import React, { useState, useEffect } from "react";
 import API from "../../utils/API";
-import { Container, Form, FormGroup, Label, Input, Button } from "reactstrap";
+import { Container, Form, FormGroup, Label, Button } from "reactstrap";
+import PeoplePicker, { toPeople } from "./PeoplePicker";
 
 const AddTeamMember = (props) => {
   const { projectId } = props;
-  const [dbUsers, setDbUsers] = useState([]);
+  const [dbUsers, setDbUsers] = useState(null); // null until loaded
   const [selectedUsers, setSelectedUsers] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const abortController = new AbortController();
 
     async function fetchData() {
-      const users = await API.getAvailableUsers(projectId, abortController);
-
-      setDbUsers(users);
+      try {
+        // Everyone who isn't on this project's team yet
+        setDbUsers(await API.getAvailableUsers(projectId, abortController));
+      } catch (err) {
+        if (!abortController.signal.aborted) {
+          console.error("Couldn't load the people to add:", err);
+        }
+      }
     }
 
     fetchData();
@@ -21,28 +28,18 @@ const AddTeamMember = (props) => {
     return () => {
       abortController.abort();
     };
-  }, [setSelectedUsers, projectId]);
-
-  const handleChange = (event) => {
-    let values = Array.from(
-      event.target.selectedOptions,
-      (option) => option.value
-    );
-
-    setSelectedUsers(values);
-  };
+  }, [projectId]);
 
   const submit = async (e) => {
     e.preventDefault();
+    setIsSaving(true);
 
-    selectedUsers.forEach(async (userId) => {
-      await API.addTeamMember(projectId, { userId });
-    });
+    // Wait for everyone to be added before the team list reloads.
+    await Promise.all(
+      selectedUsers.map((userId) => API.addTeamMember(projectId, { userId }))
+    );
 
-    const projectTeamRes = await API.getProjectUsers(projectId);
-
-    props.setProjectTeam(projectTeamRes);
-
+    props.setProjectTeam(await API.getProjectUsers(projectId));
     props.toggle();
   };
 
@@ -50,25 +47,27 @@ const AddTeamMember = (props) => {
     <Container>
       <Form onSubmit={submit}>
         <FormGroup>
-          <Label>Available Users</Label>
-          <Input
-            type="select"
-            name="availableUsers"
-            value={selectedUsers}
-            onChange={handleChange}
-            multiple
-          >
-            {dbUsers.map((user, key) => {
-              return (
-                <option key={key} id={user.id} value={user.id}>
-                  {user.first_name} {user.last_name}
-                </option>
-              );
-            })}
-          </Input>
-          <Button type="submit" color="success" className="mt-4">
-            Add Selected Devs to Team
-          </Button>
+          <Label>People not on this team yet</Label>
+          {dbUsers && (
+            <PeoplePicker
+              id="availableUsers"
+              label="People to add to the team"
+              people={toPeople(dbUsers)}
+              selected={selectedUsers}
+              onChange={setSelectedUsers}
+              emptyText="Everyone is already on this team."
+            />
+          )}
+          <div>
+            <Button
+              type="submit"
+              color="success"
+              className="mt-4"
+              disabled={selectedUsers.length === 0 || isSaving}
+            >
+              Add to team
+            </Button>
+          </div>
         </FormGroup>
       </Form>
     </Container>
