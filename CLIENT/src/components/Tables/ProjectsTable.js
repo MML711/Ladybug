@@ -45,7 +45,6 @@ const ProjectsTable = () => {
 
   const toggleNewProject = () => setIsNewProjectOpen(!isNewProjectOpen);
   const toggleEditProject = () => setIsEditProjectOpen(!isEditProjectOpen);
-  const setProjectId = (event) => setSelectedProjectId(event.target.id);
   const resetProjectId = () => setSelectedProjectId(null);
 
   //fetch all users
@@ -217,17 +216,15 @@ const ProjectsTable = () => {
                             role="button"
                             size="sm"
                             color=""
-                            id={project.id}
-                            onClick={(e) => setProjectId(e)}
+                            // Not event.target.id: a click on the icon
+                            // inside the button would give the icon's (none).
+                            onClick={() => setSelectedProjectId(project.id)}
                             aria-label={`Actions for ${project.name}`}
                           >
                             <i className="fas fa-ellipsis-v" />
                           </DropdownToggle>
                           <DropdownMenu className="dropdown-menu-arrow" right>
-                            <DropdownItem
-                              id={project.id}
-                              onClick={toggleEditProject}
-                            >
+                            <DropdownItem onClick={toggleEditProject}>
                               Edit Project
                             </DropdownItem>
                             <DropdownItem
