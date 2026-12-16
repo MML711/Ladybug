@@ -63,8 +63,7 @@ const Project = () => {
 
     async function fetchData() {
       try {
-        const projectDataRes = await API.getProject(projectId, abortController);
-        setProjectData(projectDataRes.data);
+        setProjectData(await API.getProject(projectId, abortController));
 
         const projectTicketsRes = await API.getProjectTickets(
           projectId,

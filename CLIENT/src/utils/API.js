@@ -1,310 +1,102 @@
-import axios from "axios";
+const BASE_URL = `${process.env.REACT_APP_SERVER_URL}/api`;
 
+// Sends one request to the API and resolves with the fetch Response.
+// - Adds the login token, unless signedIn is false (signing in and up).
+// - Sends `body` as JSON.
+function request(path, { method = "GET", body, signal, signedIn = true } = {}) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (signedIn) headers.token = localStorage.getItem("token");
+
+  return fetch(BASE_URL + path, {
+    method,
+    headers,
+    signal,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+const json = (res) => res.json();
+
+// For callers that need the data itself: a failed request throws, with the
+// API's message, instead of passing that message on as if it were the data.
+const jsonOrThrow = async (res) => {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.msg || `Request failed (${res.status})`);
+  return data;
+};
+
+// Each function returns either the parsed JSON or the Response itself. The
+// Response is for callers that check response.ok, such as forms that must
+// tell a failed save from a successful one.
 const API = {
-  // Gets all projects
-  getProjects: function () {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/projects`, {
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  // Gets the project with the given id
-  getProject: function (id, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
+  // Sign-in and sign-up (no token yet)
+  login: (userInfo) =>
+    request("/auth/login", { method: "POST", body: userInfo, signedIn: false }),
+  register: (userData) =>
+    request("/auth/register", { method: "POST", body: userData, signedIn: false }),
 
-    return axios.get(`${process.env.REACT_APP_SERVER_URL}/api/projects/` + id, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  getProjectUsers: function (projectId, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
+  // Projects
+  getProjects: () => request("/projects").then(json),
+  getProject: (id, abortController) =>
+    request(`/projects/${id}`, { signal: abortController?.signal }).then(jsonOrThrow),
+  createProject: (projectData) =>
+    request("/projects", { method: "POST", body: projectData }).then(json),
+  updateProject: (projectId, projectData) =>
+    request(`/projects/${projectId}`, { method: "PUT", body: projectData }),
+  deleteProject: (projectId) => request(`/projects/${projectId}`, { method: "DELETE" }),
 
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/userProjects/${projectId}`, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  getProjectTickets: function (projectId, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
+  // Project teams
+  getProjectUsers: (projectId, abortController) =>
+    request(`/userProjects/${projectId}`, { signal: abortController?.signal }).then(json),
+  getAvailableUsers: (projectId, abortController) =>
+    request(`/availableUsers/${projectId}`, { signal: abortController?.signal }).then(json),
+  addTeamMember: (projectId, userId) =>
+    request(`/userProjects/${projectId}`, { method: "POST", body: userId }),
+  removeTeamMember: (projectId, userId) =>
+    request(`/userProjects/${projectId}/${userId}`, { method: "DELETE" }),
+  removeAllTeamMembers: (projectId) =>
+    request(`/userProjects/${projectId}`, { method: "DELETE" }),
 
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/` + projectId, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  createProject: function (projectData) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/projects`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(projectData),
-    }).then((res) => res.json());
-  },
-  updateProject: function (projectId, projectData) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/projects/${projectId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(projectData),
-    });
-  },
-  removeUser: function (userId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users/${userId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  getTicket: function (projectId, ticketId, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
+  // Tickets
+  getUserTickets: (abortController) =>
+    request("/tickets", { signal: abortController?.signal }),
+  getProjectTickets: (projectId, abortController) =>
+    request(`/tickets/${projectId}`, { signal: abortController?.signal }).then(json),
+  getTicket: (projectId, ticketId, abortController) =>
+    request(`/tickets/${projectId}/${ticketId}`, { signal: abortController?.signal }).then(json),
+  createTicket: (projectId, payload) =>
+    request(`/tickets/${projectId}`, { method: "POST", body: payload }),
+  updateTicket: (projectId, ticketId, payload) =>
+    request(`/tickets/${projectId}/${ticketId}`, { method: "PUT", body: payload }),
+  deleteTicket: (projectId, ticketId) =>
+    request(`/tickets/${projectId}/${ticketId}`, { method: "DELETE" }),
 
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}/${ticketId}`, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  getTicketComments: function (ticketId, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
+  // Ticket assignees
+  getDevAssignments: (ticketId, abortController) =>
+    request(`/devAssignments/${ticketId}`, { signal: abortController?.signal }).then(json),
+  createDevAssignment: (ticketId, devId) =>
+    request(`/devAssignments/${ticketId}`, { method: "POST", body: devId }).then(json),
+  removeAllDevAssignments: (ticketId) =>
+    request(`/devAssignments/${ticketId}`, { method: "DELETE" }),
 
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/comments/${ticketId}`, {
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  getDevAssignments: function (ticketId, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
+  // Comments
+  getTicketComments: (ticketId, abortController) =>
+    request(`/comments/${ticketId}`, { signal: abortController?.signal }).then(json),
+  createComment: (ticketId, comment) =>
+    request(`/comments/${ticketId}`, { method: "POST", body: comment }),
+  deleteComment: (ticketId, commentId) =>
+    request(`/comments/${ticketId}/${commentId}`, { method: "DELETE" }),
 
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/devAssignments/${ticketId}`, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  // Creating and updating return the response itself, so the forms can tell
-  // a failed save (response.ok is false) from a successful one.
-  createTicket: function (projectId, payload) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(payload),
-    });
-  },
-  updateTicket: function (projectId, ticketId, payload) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}/${ticketId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(payload),
-    });
-  },
-  deleteTicket: function (projectId, ticketId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}/${ticketId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  createDevAssignment: function (ticketId, devId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/devAssignments/${ticketId}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(devId),
-    }).then((res) => res.json());
-  },
-  removeAllDevAssignments: function (ticketId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/devAssignments/${ticketId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  login: function (userInfo) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(userInfo),
-    });
-  },
-  getAvailableUsers: function (projectId, abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
-
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/availableUsers/` + projectId, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  addTeamMember: function (projectId, userId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/userProjects/` + projectId, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(userId),
-    });
-  },
-  removeTeamMember: function (projectId, userId) {
-    return fetch(
-      `${process.env.REACT_APP_SERVER_URL}/api/userProjects/${projectId}/${userId}`,
-      {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          token: localStorage.getItem("token"),
-        },
-      }
-    );
-  },
-  removeAllTeamMembers: function (projectId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/userProjects/${projectId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  getUsers: function (abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
-
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users`, {
-      signal,
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  getUser: function (abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
-
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users/0`, {
-      signal,
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    }).then((res) => res.json());
-  },
-  updatePic: function (pic) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users/0`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(pic),
-    });
-  },
-  deleteProject: function (projectId) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/projects/${projectId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  register: function (userData) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/auth/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(userData),
-    });
-  },
-  getUserTickets: function (abortController) {
-    let signal = null;
-    if (abortController) signal = abortController.signal;
-
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets`, {
-      signal,
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-    });
-  },
-  createComment: function (ticketId, comment) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/comments/${ticketId}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(comment),
-    });
-  },
-  deleteComment: function (ticketId, commentId) {
-    return fetch(
-      `${process.env.REACT_APP_SERVER_URL}/api/comments/${ticketId}/${commentId}`,
-      {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          token: localStorage.getItem("token"),
-        },
-      }
-    );
-  },
-  updateUser: function (userId, payload) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users/${userId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        token: localStorage.getItem("token"),
-      },
-      body: JSON.stringify(payload),
-    });
-  },
+  // Users. "/users/0" means the signed-in user.
+  getUser: (abortController) =>
+    request("/users/0", { signal: abortController?.signal }).then(json),
+  updatePic: (pic) => request("/users/0", { method: "PATCH", body: pic }),
+  getUsers: (abortController) =>
+    request("/users", { signal: abortController?.signal }).then(json),
+  updateUser: (userId, payload) =>
+    request(`/users/${userId}`, { method: "PUT", body: payload }),
+  removeUser: (userId) => request(`/users/${userId}`, { method: "DELETE" }),
 };
 
 export default API;

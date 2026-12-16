@@ -84,7 +84,7 @@ const ProjectsTable = () => {
 
           if (isRendered === true) {
             setSelectedProjectTeam(projectTeam.map((user) => user.user_id));
-            setSelectedProjectData(projectData.data);
+            setSelectedProjectData(projectData);
           }
         } catch (err) {
           console.log(err);
