@@ -16,35 +16,7 @@
 
 */
 import { useEffect, useState } from "react";
-// node.js library that concatenates classes (strings)
-// import classnames from "classnames";
-// javascipt plugin for creating charts
-import Chart from "chart.js";
-// react plugin used to create charts
-// import { Line, Bar } from "react-chartjs-2";
-// reactstrap components
-import {
-  // Button,
-  // Card,
-  // CardHeader,
-  // CardBody,
-  // NavItem,
-  // NavLink,
-  // Nav,
-  // Progress,
-  // Table,
-  Container,
-  Row,
-  Col,
-} from "reactstrap";
-
-// core components
-import {
-  chartOptions,
-  parseOptions,
-  // chartExample1,
-  // chartExample2,
-} from "variables/charts.js";
+import { Container, Row, Col } from "reactstrap";
 
 import Header from "components/Headers/Header.js";
 import ProjectsTable from "../components/Tables/ProjectsTable";
@@ -55,15 +27,10 @@ const Index = (props) => {
   // null until loaded, so the charts can tell "loading" from "no tickets".
   const [userTickets, setUserTickets] = useState(null);
 
-  if (window.Chart) {
-    parseOptions(Chart, chartOptions());
-  }
-
   useEffect(() => {
-    //flag for async useEffect cleanup
+    // Cancels the request if the page closes before it finishes.
     const abortController = new AbortController();
 
-    //TODO: fetch user tickets. create backend and front end route
     async function fetchUserTickets() {
       try {
         const userTicketsRes = await (

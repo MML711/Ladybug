@@ -173,9 +173,7 @@ const ProjectsTable = () => {
               <tr>
                 <th scope="col">Project</th>
                 <th scope="col">Description</th>
-                {/* <th scope="col">Status</th> */}
                 <th scope="col">Team</th>
-                {/* <th scope="col">Completion</th> */}
                 <th scope="col" />
               </tr>
             </thead>

@@ -31,10 +31,9 @@ const Tickets = (props) => {
   const opened = (timestamp) => moment(timestamp).fromNow();
 
   useEffect(() => {
-    //flag for async useEffect cleanup
+    // Cancels the request if the page closes before it finishes.
     const abortController = new AbortController();
 
-    //TODO: fetch user tickets. create backend and front end route
     async function fetchUserTickets() {
       try {
         const userTicketsRes = await (

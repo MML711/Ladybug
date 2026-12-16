@@ -45,7 +45,6 @@ const Login = (props) => {
     const response = await API.login(values);
 
     if (response.ok) {
-      // const { token, auth } = await response.json();
       const { token, auth } = await response.json();
 
       localStorage.setItem("token", token);
