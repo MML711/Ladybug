@@ -16,6 +16,8 @@
 
 */
 import React from "react";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { useLocation, Route, Routes, Navigate } from "react-router-dom";
 // reactstrap components
 import { Container } from "reactstrap";
@@ -94,6 +96,8 @@ const Admin = (props) => {
         <Container fluid>
           <AdminFooter />
         </Container>
+        {/* Pop-up messages from any page, such as "Your details were saved" */}
+        <ToastContainer />
       </div>
     </>
   );
