@@ -55,7 +55,7 @@ const UpdatePhoto = ({ toggle, currentPicture, firstName, lastName, onUploaded }
       await uploadBytes(storageRef, file, { contentType: file.type });
       const url = await getDownloadURL(storageRef);
 
-      const response = await API.updatePic({ pic: url });
+      const response = await API.updateMyPhoto({ pic: url });
       if (!response.ok) {
         const { msg } = await response.json().catch(() => ({}));
         throw new Error(msg || "Couldn't save your new photo.");

@@ -47,8 +47,10 @@ const Login = (props) => {
       // Every role starts on the dashboard.
       props.navigate("/index");
 
-      const { first_name, last_name, profile_picture } = await API.getUser();
-      setValues(first_name, last_name, profile_picture);
+      // The name and photo for the navbar. If this fails, the navbar has no
+      // name until the next sign-in; nothing else depends on it.
+      const me = await API.getMe().catch(() => null);
+      if (me) setValues(me.first_name, me.last_name, me.profile_picture);
     } else {
       alert("Invalid login");
     }

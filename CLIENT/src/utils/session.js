@@ -7,6 +7,12 @@ export function clearSession() {
   SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
+// Swaps in a new login token, as after a password change. The expiry timer
+// in App.js reads the new token's expiry when it next fires.
+export function renewToken(token) {
+  localStorage.setItem("token", token);
+}
+
 let ending = false;
 
 // Ends a session the user didn't close themselves, then reloads on the sign-in

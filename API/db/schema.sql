@@ -1,6 +1,8 @@
 -- Ladybug database schema (PostgreSQL 12+)
 --
--- Safe to run more than once: every statement uses IF NOT EXISTS.
+-- Safe to run more than once: every statement uses IF NOT EXISTS. Columns
+-- added after a table was first created have an ALTER TABLE ... ADD COLUMN IF
+-- NOT EXISTS at the end, so running it again also updates older databases.
 -- Easiest way to apply it, from the API folder:   npm run db:setup
 -- Or with psql:                                    psql -U postgres -d ladybug -f db/schema.sql
 
@@ -16,6 +18,10 @@ CREATE TABLE IF NOT EXISTS users (
   user_authority  VARCHAR(20) NOT NULL DEFAULT 'developer'
                   CHECK (user_authority IN ('admin', 'project manager', 'developer')),
   profile_picture TEXT,
+  -- Every login token carries this number, and the API only accepts tokens
+  -- whose number matches. Changing the password adds one, which signs the
+  -- user out everywhere else.
+  token_version   INTEGER NOT NULL DEFAULT 0,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -79,3 +85,6 @@ CREATE INDEX IF NOT EXISTS idx_comments_ticket_id         ON comments (ticket_id
 CREATE INDEX IF NOT EXISTS idx_dev_assignments_ticket_id  ON dev_assignments (ticket_id);
 CREATE INDEX IF NOT EXISTS idx_user_projects_user_id      ON user_projects (user_id);
 CREATE INDEX IF NOT EXISTS idx_ticket_history_ticket_id   ON ticket_history (ticket_id);
+
+-- Columns added since the tables were first created (see the top).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
