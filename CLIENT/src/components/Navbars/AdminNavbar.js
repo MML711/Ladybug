@@ -31,7 +31,6 @@ const AdminNavbar = (props) => {
         <Container fluid>
           <Nav className="align-items-center d-none d-md-flex ml-auto" navbar>
             <UncontrolledDropdown nav>
-              {/* <DropdownToggle className="pr-0" nav> */}
               <Link className="text-white" to="/user-profile">
                 <Media className="align-items-center">
                   <Avatar

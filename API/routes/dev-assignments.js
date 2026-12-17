@@ -1,22 +1,12 @@
 import express from "express";
-import {
-  assignDev,
-  getAssignedDevs,
-  removeAllDevs,
-  removeDev,
-} from "../controllers/dev-assignments.js";
+import { getAssignedDevs } from "../controllers/dev-assignments.js";
 import { authorization } from "../middleware/authorization.js";
+import { projectMember } from "../middleware/projectAccess.js";
 
 const router = express.Router();
 
-// Matches route with "/api/devAssignments/"
-router.route("/").delete(authorization, removeDev);
-
-// Matches route with "/api/devAssignments/:ticketId"
-router
-  .route("/:ticketId")
-  .post(authorization, assignDev)
-  .get(authorization, getAssignedDevs)
-  .delete(authorization, removeAllDevs);
+// Matches route with "/api/devAssignments/:ticketId". Assignees are set with
+// the ticket itself (PUT and POST /api/tickets).
+router.route("/:ticketId").get(authorization, projectMember, getAssignedDevs);
 
 export default router;

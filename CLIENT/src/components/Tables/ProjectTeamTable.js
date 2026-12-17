@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
 import usePagination from "./usePagination";
@@ -7,7 +8,7 @@ import Avatar from "../Avatar";
 import "../../views/Tables.css";
 import { formatPhone } from "../../utils/phone";
 import API from "../../utils/API";
-import { isManager } from "../../utils/currentUser";
+import { getRole, getUserId } from "../../utils/currentUser";
 
 // reactstrap components
 import {
@@ -31,16 +32,23 @@ function ProjectTeamTable({
   toggleNewMember,
   isNewMemberOpen,
   projectId,
+  canManage, // admins, and project managers on this team (from the API)
 }) {
-  const canManage = isManager();
+  const navigate = useNavigate();
 
   const teamMembersPerPage = 6;
   const { pageItems: teamMembersData, currentPage, setPage, pageCount, total } =
     usePagination(projectTeam, teamMembersPerPage);
 
   const removeTeamMember = async (user) => {
+    // Only its team can see a project, so a project manager who leaves it
+    // loses it. Admins see every project.
+    const leaving =
+      String(user.user_id) === String(getUserId()) && getRole() !== "admin";
     const sure = window.confirm(
-      `Remove ${user.first_name} ${user.last_name} from this project's team?`
+      leaving
+        ? "Remove yourself from this project's team? You won't be able to open the project after that."
+        : `Remove ${user.first_name} ${user.last_name} from this project's team?`
     );
     if (!sure) return;
 
@@ -49,6 +57,11 @@ function ProjectTeamTable({
     if (!response.ok) {
       const { msg } = await response.json().catch(() => ({}));
       alert(msg || "Couldn't remove the team member");
+      return;
+    }
+
+    if (leaving) {
+      navigate("/index");
       return;
     }
 

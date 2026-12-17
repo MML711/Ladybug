@@ -1,12 +1,10 @@
-// Import the functions you need from the SDKs you need
+// Firebase is used only for Storage: profile photos are uploaded there
+// (see components/Forms/UpdatePhoto.js), and the API keeps their links.
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
-import { getFirestore } from "firebase/firestore";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
 
-// Your web app's Firebase configuration
+// Firebase web config. It identifies the project and isn't a secret: the
+// Storage security rules decide what can be read and written.
 const firebaseConfig = {
   apiKey: "AIzaSyAxDoWdDCniQwJypa6ZkObq6la99r_6JEw",
   authDomain: "chat-9370c.firebaseapp.com",
@@ -16,8 +14,5 @@ const firebaseConfig = {
   appId: "1:318981463849:web:f922de99e51def876ca138"
 };
 
-// Initialize Firebase
-export const app = initializeApp(firebaseConfig);
-export const auth = getAuth();
-export const storage = getStorage();
-export const db = getFirestore();
+const app = initializeApp(firebaseConfig);
+export const storage = getStorage(app);

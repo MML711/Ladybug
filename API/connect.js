@@ -34,4 +34,21 @@ pool.on("error", (err) => {
   console.error("Idle database connection error:", err.message);
 });
 
+// Runs `work` in a transaction on one connection and returns its result.
+// Either everything `work` does is saved, or, if it throws, none of it is.
+export async function transaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export default pool;

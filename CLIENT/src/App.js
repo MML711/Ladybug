@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import AdminLayout from "./layouts/Admin.js";
 import AuthLayout from "./layouts/Auth.js";
+import { endSession } from "utils/session";
+import { getTokenExpiry } from "utils/currentUser";
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(
@@ -9,26 +11,20 @@ const App = () => {
   );
   const [authLevel, setAuthLevel] = useState("");
 
-  let token = localStorage.getItem("token");
+  const token = localStorage.getItem("token");
 
-  const storedExpirationDate = localStorage.getItem("expiration");
-  const expirationDate = new Date(storedExpirationDate);
-  const now = new Date();
-  const duration = expirationDate.getTime() - now.getTime();
-
+  // Ends the session when the login token expires, even if the app is left
+  // open and idle. The expiry is read from the token itself, so the app and
+  // the API agree on it.
   useEffect(() => {
-    if (token == null) {
-      setIsAuthenticated(false);
-    }
+    if (!isAuthenticated) return;
 
-    setTimeout(() => {
-      localStorage.removeItem("token");
-      localStorage.removeItem("auth");
-      localStorage.removeItem("bug_user");
-      setAuth(false);
-      setAuthLevel("");
-    }, duration);
-  }, [token, duration]);
+    // setTimeout can't wait longer than about 24 days (2^31 - 1 ms): a longer
+    // delay fires at once. Tokens last 15 hours, but cap it to be safe.
+    const delay = Math.min(Math.max(0, getTokenExpiry() - Date.now()), 2 ** 31 - 1);
+    const timer = setTimeout(() => endSession("expired"), delay);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated]);
 
   const setAuth = (boolean) => {
     setIsAuthenticated(boolean);

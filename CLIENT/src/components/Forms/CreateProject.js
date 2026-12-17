@@ -16,6 +16,7 @@ import PeoplePicker, { toPeople } from "./PeoplePicker";
 const CreateProject = (props) => {
   const [values, setValues] = useState({ name: "", description: "", team: [] });
   const [availableTeamMembers, setAvailableTeamMembers] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -37,25 +38,31 @@ const CreateProject = (props) => {
     };
   }, []);
 
+  // The API saves the project and its team together, so a failure leaves
+  // nothing half-made.
   async function submit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
 
     try {
-      let projectId = await API.createProject(values);
+      const response = await API.createProject(values);
 
-      // Wait for every team member to be added before the list reloads.
-      await Promise.all(
-        values.team.map((userId) =>
-          API.addTeamMember(projectId.id, { userId })
-        )
-      );
+      // On failure the form stays open, so nothing typed is lost.
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't create the project");
+        return;
+      }
+
+      // Closing unmounts the form and reloads the list of projects.
+      props.toggle();
     } catch (err) {
-      console.log(err);
+      alert("Couldn't reach the server. The project wasn't created.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setValues({ name: "", description: "", team: [] });
-
-    props.toggle();
   }
 
   return (
@@ -114,7 +121,7 @@ const CreateProject = (props) => {
           </Col>
         </Row>
 
-        <Button color="success" type="submit">
+        <Button color="success" type="submit" disabled={isSubmitting}>
           Submit
         </Button>
       </Form>

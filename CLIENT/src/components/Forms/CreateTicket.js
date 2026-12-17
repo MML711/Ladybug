@@ -33,20 +33,15 @@ const CreateTicket = (props) => {
     setIsSubmitting(true);
 
     try {
+      // The ticket and its assignees (values.assignees) are saved together.
       const response = await API.createTicket(projectId, values);
-      const created = await response.json().catch(() => ({}));
 
       // On failure the form stays open, so nothing typed is lost.
       if (!response.ok) {
-        alert(created.msg || "Couldn't create the ticket");
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't create the ticket");
         return;
       }
-
-      await Promise.all(
-        values.assignees.map((devId) =>
-          API.createDevAssignment(created.id, { devId })
-        )
-      );
 
       props.setProjectTickets(await API.getProjectTickets(projectId));
 

@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import "./Tables.css";
 
 // reactstrap components
-import { Row, Col, Container } from "reactstrap";
+import { Row, Col, Container, Card } from "reactstrap";
 
 import Header from "../components/Headers/Header";
 import SelectedTicket from "../components/Tickets/SelectedTicket";
 import ProjectTeamTable from "../components/Tables/ProjectTeamTable";
 import ProjectTicketsTable from "../components/Tables/ProjectTicketsTable";
+import EmptyState from "../components/EmptyState";
 
 import API from "../utils/API";
 
@@ -19,6 +20,10 @@ const Project = () => {
   const [projectData, setProjectData] = useState(null);
   const [projectTeam, setProjectTeam] = useState(null);
   const [projectTickets, setProjectTickets] = useState(null);
+  // Why the project couldn't be opened, such as "You're not on this
+  // project's team" (403: only its team and admins can see a project) or
+  // "Project not found" (404).
+  const [loadError, setLoadError] = useState(null);
   const [isNewMemberOpen, setIsNewMemberOpen] = useState(false);
   const [isNewTicketOpen, setIsNewTicketOpen] = useState(false);
   const [isEditTicketOpen, setIsEditTicketOpen] = useState(false);
@@ -62,9 +67,9 @@ const Project = () => {
     const abortController = new AbortController();
 
     async function fetchData() {
+      setLoadError(null);
       try {
-        const projectDataRes = await API.getProject(projectId, abortController);
-        setProjectData(projectDataRes.data);
+        setProjectData(await API.getProject(projectId, abortController));
 
         const projectTicketsRes = await API.getProjectTickets(
           projectId,
@@ -73,7 +78,7 @@ const Project = () => {
         setProjectTickets(projectTicketsRes);
       } catch (err) {
         if (!abortController.signal.aborted) {
-          console.log(`Error requesting project data: ${err}`);
+          setLoadError({ message: err.message, status: err.status });
         }
       }
     }
@@ -136,6 +141,7 @@ const Project = () => {
                 toggleNewMember={toggleNewMember}
                 isNewMemberOpen={isNewMemberOpen}
                 projectId={projectId}
+                canManage={projectData.can_manage}
               />
             </Col>
             <Col xl="8" className="mt-3">
@@ -171,6 +177,24 @@ const Project = () => {
               />
             </Col>
           </Row>
+        </Container>
+      </>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <>
+        <Header title="Project" />
+        <Container className="mt--7" fluid>
+          <Card className="shadow">
+            <EmptyState
+              icon={loadError.status === 403 ? "fas fa-lock" : "ni ni-folder-17"}
+            >
+              {loadError.message}.{" "}
+              <Link to="/index">Back to your projects</Link>
+            </EmptyState>
+          </Card>
         </Container>
       </>
     );

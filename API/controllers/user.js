@@ -2,10 +2,17 @@ import pool from "../connect.js";
 
 import { ROLES } from "../roles.js";
 
+// Everyone in the organization. Admins get each person's full details, for
+// Administration. Project managers get only what the team picker shows: the
+// name and email, but not phone numbers or roles.
 export const getAll = async (req, res) => {
+  const columns =
+    req.role === "admin"
+      ? "id, first_name, last_name, phone, email, user_authority"
+      : "id, first_name, last_name, email";
   try {
     const { rows } = await pool.query(
-      "SELECT id, first_name, last_name, phone, email, user_authority FROM users ORDER BY id"
+      `SELECT ${columns} FROM users ORDER BY id`
     );
 
     res.json(rows);

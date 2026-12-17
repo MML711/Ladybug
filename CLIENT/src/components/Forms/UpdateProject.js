@@ -19,33 +19,40 @@ const UpdateProject = (props) => {
     description: props.projectData.description || "",
     team: props.projectTeam,
   }));
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
   };
 
+  // The API saves the project and its new team together. It used to clear
+  // the team and add each person back, so a failure part-way left the
+  // project with part of its team, or none.
   async function submit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
 
     try {
-      await API.updateProject(props.projectData.id, values);
-      await API.removeAllTeamMembers(props.projectData.id);
+      const response = await API.updateProject(props.projectData.id, values);
 
-      // Wait for every team member to be added before the list reloads.
-      await Promise.all(
-        values.team.map((userId) =>
-          API.addTeamMember(props.projectData.id, { userId })
-        )
-      );
+      // On failure the form stays open, so the changes aren't lost.
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't save the project");
+        return;
+      }
+
+      // Forgetting the project reloads the list; closing unmounts the form.
+      props.resetProjectId();
+      props.toggle();
     } catch (err) {
-      console.log(err);
+      alert("Couldn't reach the server. Your changes weren't saved.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setValues({ name: "", description: "", team: [] });
-
-    props.resetProjectId();
-    props.toggle();
   }
 
   if (values.team) {
@@ -93,7 +100,7 @@ const UpdateProject = (props) => {
             />
           </FormGroup>
 
-          <Button color="success" type="submit">
+          <Button color="success" type="submit" disabled={isSubmitting}>
             Submit
           </Button>
         </Form>

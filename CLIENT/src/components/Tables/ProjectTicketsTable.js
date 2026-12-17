@@ -25,7 +25,6 @@ import { EmptyRow } from "../EmptyState";
 import CreateTicket from "../Forms/CreateTicket";
 import UpdateTicket from "../Forms/UpdateTicket";
 import API from "../../utils/API";
-import { getUserId, isManager } from "../../utils/currentUser";
 
 const ProjectTicketsTable = ({
   projectId,
@@ -41,8 +40,6 @@ const ProjectTicketsTable = ({
   isEditTicketOpen,
   assignedDevs,
 }) => {
-  const canManage = isManager();
-  const userId = getUserId();
 
   const ticketsPerPage = 6;
   const { pageItems: ticketsData, currentPage, setPage, pageCount, total } =
@@ -138,35 +135,42 @@ const ProjectTicketsTable = ({
                   {ticket.first_name} {ticket.last_name}
                 </td>
                 <td className="text-right">
-                  <UncontrolledDropdown>
-                    <DropdownToggle
-                      className="btn-icon-only text-light"
-                      role="button"
-                      size="sm"
-                      color=""
-                      onClick={() => {
-                        setSelectedTicketId(ticket.id);
-                      }}
-                      aria-label={`Actions for ${ticket.title}`}
-                    >
-                      <i className="fas fa-ellipsis-v" />
-                    </DropdownToggle>
-                    <DropdownMenu className="dropdown-menu-arrow" right>
-                      <DropdownItem onClick={toggleEditTicket}>
-                        Edit Ticket
-                      </DropdownItem>
+                  {/* can_edit and can_delete come from the API: the
+                      ticket's author, its assignees (edit only) and the
+                      project's managers. */}
+                  {(ticket.can_edit || ticket.can_delete) && (
+                    <UncontrolledDropdown>
+                      <DropdownToggle
+                        className="btn-icon-only text-light"
+                        role="button"
+                        size="sm"
+                        color=""
+                        onClick={() => {
+                          setSelectedTicketId(ticket.id);
+                        }}
+                        aria-label={`Actions for ${ticket.title}`}
+                      >
+                        <i className="fas fa-ellipsis-v" />
+                      </DropdownToggle>
+                      <DropdownMenu className="dropdown-menu-arrow" right>
+                        {ticket.can_edit && (
+                          <DropdownItem onClick={toggleEditTicket}>
+                            Edit Ticket
+                          </DropdownItem>
+                        )}
 
-                      {(canManage || ticket.user_id === userId) && (
-                        <DropdownItem
-                          onClick={() => {
-                            deleteTicket(ticket);
-                          }}
-                        >
-                          Delete Ticket
-                        </DropdownItem>
-                      )}
-                    </DropdownMenu>
-                  </UncontrolledDropdown>
+                        {ticket.can_delete && (
+                          <DropdownItem
+                            onClick={() => {
+                              deleteTicket(ticket);
+                            }}
+                          >
+                            Delete Ticket
+                          </DropdownItem>
+                        )}
+                      </DropdownMenu>
+                    </UncontrolledDropdown>
+                  )}
                 </td>
               </tr>
             );
