@@ -35,7 +35,7 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
 - **Dashboard**: the projects you're on (admins see every project), plus charts of your own tickets by type, priority and status, with a count for each.
 - **My tickets**: every ticket you have opened, across your projects, with how long each has been outstanding.
-- **Profile**: view your details and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage). Until then, your initials are shown.
+- **Profile**: change your name and phone number, change your password, and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage; until then, your initials are shown). Changing your password signs you out everywhere else.
 - **Administration**: admins can edit any user's details and role, and remove users.
 
 **Creating a ticket:** give it a title and description, pick its type and priority, and tick who works on it. It goes to the top of the project's list.
@@ -76,7 +76,7 @@ The API checks these rules on every request, reading the user's role and the pro
 
 ## How it works
 
-The React app in `CLIENT/` is a single-page app that calls the REST API in `API/`. On login the API returns a signed JWT, which the app stores and sends back in a `token` header on later requests. The API checks the token, runs plain parameterized SQL queries against PostgreSQL, and returns JSON. Profile photos are uploaded straight from the browser to Firebase Storage, and only the photo's URL is saved in the database.
+The React app in `CLIENT/` is a single-page app that calls the REST API in `API/`. On login the API returns a signed JWT, which the app stores and sends back in a `token` header on later requests. The API checks the token, runs plain parameterized SQL queries against PostgreSQL, and returns JSON. Tokens last 15 hours, but the API also looks the account up on every request, so deleting an account, changing someone's role or changing your password takes effect at once. Profile photos are uploaded straight from the browser to Firebase Storage, and only the photo's URL is saved in the database.
 
 ```
 Ladybug/
@@ -84,6 +84,7 @@ Ladybug/
 │   ├── index.js            Server entry point: middleware, CORS, routes
 │   ├── connect.js          PostgreSQL connection pool
 │   ├── roles.js            The roles, and which of them manage projects
+│   ├── accounts.js         Rules for names, phone numbers and passwords, and login tokens
 │   ├── routes/             URL → controller mapping, one file per resource
 │   ├── controllers/        Request handlers and SQL queries
 │   ├── middleware/         Login (JWT), role and project-team checks
@@ -134,6 +135,8 @@ Then create the database and its tables. This uses the connection details in `.e
 ```bash
 npm run db:setup
 ```
+
+It's safe to run again, and it also updates a database made by an older version (for example, adding a column), so run it after pulling changes too.
 
 To try the app with sample data, also run:
 
@@ -237,6 +240,7 @@ erDiagram
         string last_name
         string phone
         string profile_picture
+        int token_version "goes up when the password changes"
     }
     projects {
         int id PK
@@ -286,8 +290,10 @@ In the table, **its team** means the project's team and admins, and **the projec
 | POST   | `/auth/register` | Create an account (always as a developer); passwords need at least 8 characters |
 | POST   | `/auth/login` | Log in; returns a token and the user's role |
 | GET    | `/users` | **Admins and project managers.** List everyone (project managers get only names and emails) |
-| GET    | `/users/:id` | The signed-in user's profile (the token decides which user) |
-| PATCH  | `/users/:id` | Update the signed-in user's profile photo (only a Firebase Storage link is accepted) |
+| GET    | `/users/me` | Your own profile |
+| PUT    | `/users/me` | Change your name and phone number (your email and role are left alone) |
+| PUT    | `/users/me/photo` | Change your profile photo (only a Firebase Storage link is accepted) |
+| PUT    | `/users/me/password` | Change your password, given the current one. Answers with a new token; your other tokens stop working. |
 | PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
 | DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
 | GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` |
