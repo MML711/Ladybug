@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import API from "../utils/API";
-import moment from "moment";
 import PaginationComponent from "../components/Tables/PaginationComponent";
 import usePagination from "../components/Tables/usePagination";
 import { EmptyRow } from "../components/EmptyState";
+import RelativeTime from "../components/RelativeTime";
 import "./Tables.css";
 import { useNavigate } from "react-router-dom";
 
@@ -28,7 +28,6 @@ const Tickets = (props) => {
     usePagination(userTickets, ticketsPerPage);
 
   // "3 days ago": how long the ticket has been open.
-  const opened = (timestamp) => moment(timestamp).fromNow();
 
   useEffect(() => {
     // Cancels the request if the page closes before it finishes.
@@ -109,7 +108,9 @@ const Tickets = (props) => {
                         </th>
                         <td>{ticket.title}</td>
                         <td>{ticket.status}</td>
-                        <td>{opened(ticket.created_at)}</td>
+                        <td>
+                          <RelativeTime value={ticket.created_at} />
+                        </td>
                         <td>{ticket.priority}</td>
                       </tr>
                     );
