@@ -1,5 +1,4 @@
 import pool from "../connect.js";
-import { MANAGER_ROLES } from "../roles.js";
 import { isId } from "../http.js";
 
 // A comment is text with something in it.
@@ -27,13 +26,17 @@ export const createComment = async (req, res) => {
   }
 };
 
+// A ticket's comments. can_delete says whether the user may delete each one:
+// its author or one of the project's managers (req.project.canManage).
 export const getTicketComments = async (req, res) => {
   const { ticketId } = req.params;
 
   try {
     const { rows } = await pool.query(
-      "SELECT comments.id, comments.ticket_id, comments.comment, comments.created_at, users.id AS author_id, users.first_name, users.last_name FROM comments JOIN users ON comments.author_id = users.id WHERE ticket_id = $1 ORDER BY comments.created_at",
-      [ticketId]
+      `SELECT comments.id, comments.ticket_id, comments.comment, comments.created_at, users.id AS author_id, users.first_name, users.last_name,
+              (comments.author_id = $2 OR $3::boolean) AS can_delete
+       FROM comments JOIN users ON comments.author_id = users.id WHERE ticket_id = $1 ORDER BY comments.created_at`,
+      [ticketId, req.user, req.project.canManage]
     );
 
     res.json(rows);
@@ -77,7 +80,7 @@ export const updateComment = async (req, res) => {
   }
 };
 
-// The comment's author, an admin or a project manager can delete it.
+// The comment's author or one of the project's managers can delete it.
 export const deleteComment = async (req, res) => {
   const { ticketId, commentId } = req.params;
 
@@ -85,11 +88,8 @@ export const deleteComment = async (req, res) => {
 
   try {
     const { rowCount } = await pool.query(
-      `DELETE FROM comments
-       WHERE id = $1 AND ticket_id = $4
-         AND (author_id = $2
-              OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = ANY($3)))`,
-      [commentId, req.user, MANAGER_ROLES, ticketId]
+      "DELETE FROM comments WHERE id = $1 AND ticket_id = $2 AND (author_id = $3 OR $4::boolean)",
+      [commentId, ticketId, req.user, req.project.canManage]
     );
 
     if (rowCount === 0) {
@@ -99,7 +99,7 @@ export const deleteComment = async (req, res) => {
       );
       return found.rowCount === 0
         ? res.status(404).json({ msg: "Comment not found" })
-        : res.status(403).json({ msg: "You can only delete your own comments" });
+        : res.status(403).json({ msg: "Only the comment's author and the project's managers can delete it" });
     }
 
     res.json({ msg: `Comment ${commentId} deleted` });

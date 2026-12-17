@@ -2,6 +2,8 @@
 // admin can change a role.
 export const ROLES = ["admin", "project manager", "developer"];
 
-// Roles that run projects: they create, edit and delete projects, choose each
-// project's team, and can delete anyone's tickets and comments.
+// Roles that can create projects. Admins manage every project; a project
+// manager manages the projects whose team they're on: edits and deletes them,
+// chooses their team, and edits or deletes any of their tickets and comments.
+// See middleware/projectAccess.js.
 export const MANAGER_ROLES = ["admin", "project manager"];

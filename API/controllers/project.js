@@ -3,11 +3,18 @@ import { HttpError, sendError, toIdList } from "../http.js";
 import { setTeam } from "./user-project.js";
 import { visibleTo } from "../middleware/projectAccess.js";
 
+// Whether the user ($1, with role $2) may manage the project in the row:
+// an admin, or a project manager on its team. The app shows the project's
+// Edit and Delete buttons by it.
+const CAN_MANAGE = `($2 = 'admin' OR ($2 = 'project manager' AND EXISTS (
+  SELECT 1 FROM user_projects WHERE user_projects.project_id = projects.id AND user_projects.user_id = $1)))`;
+
 // The projects whose team you're on. Admins see every project.
 export const getAll = async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT * FROM projects WHERE ${visibleTo("projects.id")} ORDER BY id`,
+      `SELECT projects.*, ${CAN_MANAGE} AS can_manage FROM projects
+       WHERE ${visibleTo("projects.id")} ORDER BY id`,
       [req.user, req.role]
     );
 
@@ -30,7 +37,8 @@ export const getProject = async (req, res) => {
       return res.status(404).json({ msg: "Project not found" });
     }
 
-    res.json(rows[0]);
+    // Worked out by the projectMember check on the route.
+    res.json({ ...rows[0], can_manage: req.project.canManage });
   } catch (err) {
     console.error(`Failed to get project ${id}:`, err);
     res.status(500).json({ msg: "Unable to get the project" });
@@ -49,11 +57,16 @@ function projectProblem({ name, description }, team, teamIds) {
 }
 
 // Creates a project and its team (`team`, a list of user ids) together.
+// A project manager who creates a project is always on its team, since they
+// can only manage projects they're on. Admins manage every project anyway.
 export const createProject = async (req, res) => {
   const { name, description = "", team = [] } = req.body;
   const teamIds = toIdList(team);
   const problem = projectProblem(req.body, team, teamIds);
   if (problem) return res.status(400).json({ msg: problem });
+  if (req.role === "project manager" && !teamIds.includes(req.user)) {
+    teamIds.push(req.user);
+  }
 
   try {
     const project = await transaction(async (client) => {

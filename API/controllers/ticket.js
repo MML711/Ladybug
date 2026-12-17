@@ -1,8 +1,16 @@
 import pool, { transaction } from "../connect.js";
-import { MANAGER_ROLES } from "../roles.js";
 import { HttpError, sendError, toIdList } from "../http.js";
 import { ticketProblem } from "../ticket-fields.js";
 import { visibleTo } from "../middleware/projectAccess.js";
+
+// Who may change a ticket, for the ticket in the row. $2 is the user and $3
+// whether they manage its project (req.project.canManage).
+//   - Edit: its author, its assignees, and the project's managers.
+//   - Delete: its author and the project's managers.
+// The app shows a ticket's Edit and Delete by these, and the API checks them.
+const CAN_EDIT = `(tickets.author_id = $2 OR $3::boolean OR EXISTS (
+  SELECT 1 FROM dev_assignments WHERE dev_assignments.ticket_id = tickets.id AND dev_assignments.user_id = $2))`;
+const CAN_DELETE = "(tickets.author_id = $2 OR $3::boolean)";
 
 // Checks a ticket sent by the app, and its assignees (`assignees`, a list of
 // user ids, optional). Returns the problem to send back, if any.
@@ -57,8 +65,11 @@ export const getProjectTickets = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      "SELECT tickets.id, tickets.title, tickets.description, users.id AS user_id, users.first_name, users.last_name FROM tickets JOIN users ON tickets.author_id = users.id WHERE project_id = $1 ORDER BY tickets.created_at DESC, tickets.id DESC",
-      [projectId]
+      `SELECT tickets.id, tickets.title, tickets.description, users.id AS user_id, users.first_name, users.last_name,
+              ${CAN_EDIT} AS can_edit, ${CAN_DELETE} AS can_delete
+       FROM tickets JOIN users ON tickets.author_id = users.id
+       WHERE project_id = $1 ORDER BY tickets.created_at DESC, tickets.id DESC`,
+      [projectId, req.user, req.project.canManage]
     );
 
     res.json(rows);
@@ -86,7 +97,7 @@ export const getUserTickets = async (req, res) => {
 };
 
 // Edits a ticket and, if `assignees` is given, replaces them, together.
-// The ticket must belong to the project in the URL.
+// The ticket must belong to the project in the URL (checked by projectMember).
 export const updateTicket = async (req, res) => {
   const { projectId, ticketId } = req.params;
   const { title, description, priority, type, status, timeEstimate = 0 } = req.body;
@@ -95,6 +106,15 @@ export const updateTicket = async (req, res) => {
 
   try {
     await transaction(async (client) => {
+      const { rows } = await client.query(
+        `SELECT ${CAN_EDIT} AS can_edit FROM tickets WHERE id = $1`,
+        [ticketId, req.user, req.project.canManage]
+      );
+      if (rows.length === 0) throw new HttpError(404, "Ticket not found");
+      if (!rows[0].can_edit) {
+        throw new HttpError(403, "Only the ticket's author, its assignees and the project's managers can edit it");
+      }
+
       const { rowCount } = await client.query(
         "UPDATE tickets SET (title, description, priority, type, status, time_estimate) = ($1, $2, $3, $4, $5, $6) WHERE id = $7 AND project_id = $8",
         [title.trim(), description, priority, type, status, timeEstimate, ticketId, projectId]
@@ -109,29 +129,25 @@ export const updateTicket = async (req, res) => {
   }
 };
 
-// The ticket's author, an admin or a project manager can delete it.
+// The ticket's author or one of the project's managers can delete it.
 export const deleteTicket = async (req, res) => {
   const { ticketId } = req.params;
 
   try {
+    const { rows } = await pool.query(
+      `SELECT ${CAN_DELETE} AS can_delete FROM tickets WHERE id = $1`,
+      [ticketId, req.user, req.project.canManage]
+    );
+    if (rows.length === 0) return res.status(404).json({ msg: "Ticket not found" });
+    if (!rows[0].can_delete) {
+      return res.status(403).json({
+        msg: "Only the ticket's author and the project's managers can delete it",
+      });
+    }
+
     // Its assignments, comments and history are deleted with it
     // (ON DELETE CASCADE in db/schema.sql).
-    const { rowCount } = await pool.query(
-      `DELETE FROM tickets
-       WHERE id = $1
-         AND (author_id = $2
-              OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = ANY($3)))`,
-      [ticketId, req.user, MANAGER_ROLES]
-    );
-
-    if (rowCount === 0) {
-      const found = await pool.query("SELECT 1 FROM tickets WHERE id = $1", [
-        ticketId,
-      ]);
-      return found.rowCount === 0
-        ? res.status(404).json({ msg: "Ticket not found" })
-        : res.status(403).json({ msg: "You can only delete your own tickets" });
-    }
+    await pool.query("DELETE FROM tickets WHERE id = $1", [ticketId]);
 
     res.json({ msg: `Ticket ${ticketId} deleted` });
   } catch (err) {
@@ -145,8 +161,10 @@ export const getTicket = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      "SELECT tickets.id, tickets.title, tickets.description, tickets.priority, tickets.status, tickets.type, tickets.time_estimate, users.first_name, users.last_name FROM tickets JOIN users ON tickets.author_id = users.id WHERE tickets.id = $1",
-      [ticketId]
+      `SELECT tickets.id, tickets.title, tickets.description, tickets.priority, tickets.status, tickets.type, tickets.time_estimate, users.first_name, users.last_name,
+              ${CAN_EDIT} AS can_edit, ${CAN_DELETE} AS can_delete
+       FROM tickets JOIN users ON tickets.author_id = users.id WHERE tickets.id = $1`,
+      [ticketId, req.user, req.project.canManage]
     );
 
     if (rows.length === 0) {

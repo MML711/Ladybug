@@ -4,23 +4,23 @@ import {
   getProjectUsers,
   removeUser,
 } from "../controllers/user-project.js";
-import { authorization, managersOnly } from "../middleware/authorization.js";
-import { projectMember } from "../middleware/projectAccess.js";
+import { authorization } from "../middleware/authorization.js";
+import { projectManager, projectMember } from "../middleware/projectAccess.js";
 
 const router = express.Router();
 
-// The project's team can see its team; only admins and project managers can
-// change it. A whole team is set with the project itself (see project.js).
+// The project's team can see its team; only an admin or a project manager
+// on the team can change it. A whole team is set with the project itself (see project.js).
 
 // Matches route with "/api/userProjects/:projectId"
 router
   .route("/:projectId")
-  .post(authorization, managersOnly, assignUser)
+  .post(authorization, projectManager, assignUser)
   .get(authorization, projectMember, getProjectUsers);
 
 // Matches route with "/api/userProjects/:projectId/:userId"
 router
   .route("/:projectId/:userId")
-  .delete(authorization, managersOnly, removeUser);
+  .delete(authorization, projectManager, removeUser);
 
 export default router;
