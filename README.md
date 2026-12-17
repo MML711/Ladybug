@@ -20,9 +20,11 @@ It is built with React on the front end, and Node.js, Express and PostgreSQL on 
 
 | Sign in | Dashboard |
 | --- | --- |
-| ![The sign-in page](docs/screenshots/sign-in.png) | ![The dashboard: every project with its team, and charts of your tickets by type, priority and status](docs/screenshots/dashboard.png) |
-| **Project** | **Administration** |
-| ![A project's team and tickets, with the selected ticket highlighted](docs/screenshots/project.png) | ![The Administration page: a list of people, and the selected person's details and role](docs/screenshots/administration.png) |
+| ![The sign-in page](docs/screenshots/sign-in.png) | ![The dashboard: every project with its open tickets and team, and charts of your tickets by type, priority and status](docs/screenshots/dashboard.png) |
+| **Project** | **My tickets** |
+| ![A project's team and tickets, with who opened each ticket and when, and the selected ticket highlighted](docs/screenshots/project.png) | ![My tickets: every ticket you've opened, across your projects, with its status, age and priority](docs/screenshots/my-tickets.png) |
+| **Profile** | **Administration** |
+| ![The profile page: your photo (your initials until you upload one), name and phone number, and your email and role, which an admin changes](docs/screenshots/profile.png) | ![The Administration page: a list of people, and the selected person's details and role](docs/screenshots/administration.png) |
 
 The screenshots use the demo data from `npm run db:seed` (see [Getting started](#getting-started)).
 
