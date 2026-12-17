@@ -14,7 +14,7 @@ const signToken = (userId) =>
   });
 
 export const register = async (req, res) => {
-  const { firstName, lastName, phone, email, password, photo } = req.body;
+  const { firstName, lastName, phone, email, password } = req.body;
 
   if (typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email)) {
     return res.status(400).json({ msg: "A valid email address is required" });
@@ -29,10 +29,11 @@ export const register = async (req, res) => {
     const hash = await bcrypt.hash(password, 10);
 
     // The role never comes from the request: every new account starts as a
-    // developer, and only an admin can change it.
+    // developer, and only an admin can change it. New accounts have no photo
+    // until they upload one from their profile.
     const { rows } = await pool.query(
-      "INSERT INTO users (first_name, last_name, phone, email, password_hash, user_authority, profile_picture) VALUES ($1, $2, $3, $4, $5, 'developer', $6) RETURNING id",
-      [firstName, lastName, phone, email, hash, photo]
+      "INSERT INTO users (first_name, last_name, phone, email, password_hash, user_authority) VALUES ($1, $2, $3, $4, $5, 'developer') RETURNING id",
+      [firstName, lastName, phone, email, hash]
     );
 
     res.status(201).json({ token: signToken(rows[0].id) });

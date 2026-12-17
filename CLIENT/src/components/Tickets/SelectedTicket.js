@@ -14,8 +14,10 @@ import {
 import moment from "moment";
 import API from "../../utils/API";
 import { getUserId, isManager } from "../../utils/currentUser";
+import EmptyState from "../EmptyState";
 
 export default function SelectedTicket({
+  hasTickets,
   selectedTicket,
   assignedDevs,
   comments,
@@ -33,6 +35,8 @@ export default function SelectedTicket({
   };
 
   const deleteComment = async (commentId) => {
+    if (!window.confirm("Delete this comment?")) return;
+
     try {
       const response = await API.deleteComment(selectedTicket.id, commentId);
 
@@ -52,101 +56,106 @@ export default function SelectedTicket({
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
 
-    if (isSubmitting) return;
+    const text = comment.trim();
+    if (!text || isSubmitting) return;
 
     setIsSubmitting(true);
 
     try {
-      await API.createComment(selectedTicket.id, { comment });
+      const response = await API.createComment(selectedTicket.id, {
+        comment: text,
+      });
 
-      const comments = await API.getTicketComments(selectedTicket.id);
-      setComments(comments);
+      // On failure, keep the text so it isn't lost.
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't post the comment");
+        return;
+      }
+
+      setComment("");
+      setComments(await API.getTicketComments(selectedTicket.id));
     } catch (err) {
-      console.log("Error posting comment", err);
+      alert("Couldn't reach the server. Your comment wasn't posted.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
-    setComment("");
   };
 
   return (
     <>
       <Card className="shadow">
         <CardHeader>
-          <h3 className="mb-0">Selected Ticket Info</h3>
+          <h3 className="mb-0">Ticket details</h3>
         </CardHeader>
         {Object.keys(selectedTicket).length === 0 ? (
-          <div className="m-2">No ticket selected</div>
+          <EmptyState icon="ni ni-single-copy-04">
+            {hasTickets
+              ? "Select a ticket above to see its details and comments."
+              : "A ticket's details and comments show here once the project has tickets."}
+          </EmptyState>
         ) : (
           <>
             <Row className=" p-2">
               <Col xl="6" className="mt-3">
                 <Card className="shadow p-4">
-                  <Row className=" mb-2">
-                    <Col md="3">
-                      <h6 className="text-muted text-uppercase">
-                        Ticket Title
-                      </h6>
-                      <h2 className="text-primary mb-1">
-                        {selectedTicket.title}
-                      </h2>
-                    </Col>
-                    <Col md="3">
+                  <h2 className="text-primary mb-4">{selectedTicket.title}</h2>
+                  <Row className="mb-2">
+                    <Col md="3" xl="4">
                       <h6 className="text-muted text-uppercase">Author</h6>
-                      <p color="primary" className="mb-3">
+                      <p className="mb-3">
                         {selectedTicket.first_name} {selectedTicket.last_name}
                       </p>
                     </Col>
-                    <Col md="6">
+                    <Col md="9" xl="8">
                       <h6 className="text-muted text-uppercase">Description</h6>
                       <p>{selectedTicket.description}</p>
                     </Col>
                   </Row>
 
+                  {/* Four in a row when the card is full width, two per row
+                      when it's narrow (phones, and beside the comments on wide
+                      screens). A long badge ("additional info required")
+                      wraps instead of running into the next. */}
                   <Row className="mb-2">
-                    <Col md="3" sm="3" xs="3">
-                      <h6 className="text-muted text-uppercase">Status</h6>
-                      <span className="mr-1 mb-2 badge badge-primary badge-pill">
-                        {selectedTicket.status}
-                      </span>
-                    </Col>
-                    <Col md="3" sm="3" xs="3">
-                      <h6 className="text-muted text-uppercase">Priority</h6>
-                      <span className="mr-1 mb-2 badge badge-primary badge-pill">
-                        {selectedTicket.priority}
-                      </span>
-                    </Col>
-                    <Col md="3" sm="3" xs="3">
-                      <h6 className="text-muted text-uppercase">Type</h6>
-                      <span className="mr-1 mb-2 badge badge-primary badge-pill">
-                        {selectedTicket.type}
-                      </span>
-                    </Col>
+                    {[
+                      ["Status", selectedTicket.status],
+                      ["Priority", selectedTicket.priority],
+                      ["Type", selectedTicket.type],
+                    ].map(([label, value]) => (
+                      <Col xs="6" md="3" xl="6" className="mb-3" key={label}>
+                        <h6 className="text-muted text-uppercase">{label}</h6>
+                        <span
+                          className="badge badge-primary badge-pill text-left"
+                          style={{ whiteSpace: "normal", lineHeight: 1.4 }}
+                        >
+                          {value}
+                        </span>
+                      </Col>
+                    ))}
 
-                    <Col md="3">
+                    <Col xs="6" md="3" xl="6" className="mb-3">
                       <h6 className="text-muted text-uppercase">
                         Time Estimate (Hours)
                       </h6>
-                      <span>{selectedTicket.time_estimate || "Null"}</span>
+                      <span>
+                        {Number(selectedTicket.time_estimate) > 0
+                          ? Number(selectedTicket.time_estimate)
+                          : "Not estimated"}
+                      </span>
                     </Col>
                   </Row>
                   <hr className="pt-0" />
-                  <h6 className="text-muted text-uppercase">Assigned Devs </h6>
+                  <h6 className="text-muted text-uppercase">Assigned to</h6>
                   <List type="unstyled">
-                    {assignedDevs ? (
-                      assignedDevs.map((dev, index) => {
-                        return (
-                          <li
-                            key={dev.user_id}
-                            id={dev.user_id}
-                            style={{ listStyleType: "none", padding: 0 }}
-                          >
-                            {`${dev.first_name} ${dev.last_name}`}
-                          </li>
-                        );
-                      })
+                    {assignedDevs?.length > 0 ? (
+                      assignedDevs.map((dev) => (
+                        <li key={dev.user_id}>
+                          {dev.first_name} {dev.last_name}
+                        </li>
+                      ))
                     ) : (
-                      <li>No devs assigned</li>
+                      <li className="text-muted">No one yet</li>
                     )}
                   </List>
                 </Card>
@@ -156,7 +165,7 @@ export default function SelectedTicket({
                   <CardHeader className="mb-3">
                     <h4>Comments</h4>
                   </CardHeader>
-                  {comments ? (
+                  {comments?.length > 0 ? (
                     comments.map((comment) => {
                       return (
                         <Card body className="shadow m-1" key={comment.id}>
@@ -168,7 +177,7 @@ export default function SelectedTicket({
                                 </span>
                                 <span className="h6">
                                   {moment(comment.created_at).format(
-                                    "MMMM Do YYYY, h:mm:ss a"
+                                    "D MMM YYYY, h:mm a"
                                   )}
                                 </span>{" "}
                               </div>
@@ -181,6 +190,8 @@ export default function SelectedTicket({
                                   onClick={() => {
                                     deleteComment(comment.id);
                                   }}
+                                  aria-label="Delete comment"
+                                  title="Delete comment"
                                 >
                                   <i className="fas fa-trash-alt"></i>
                                 </Button>
@@ -194,7 +205,9 @@ export default function SelectedTicket({
                       );
                     })
                   ) : (
-                    <></>
+                    <p className="text-muted text-sm mx-3 mb-0">
+                      No comments yet.
+                    </p>
                   )}
                   <Row className="m-3">
                     <Form
@@ -205,12 +218,17 @@ export default function SelectedTicket({
                         id="comment"
                         type="text"
                         name="comment"
-                        placeholder="Enter comment"
+                        placeholder="Write a comment"
+                        aria-label="Write a comment"
                         value={comment}
                         onChange={handleCommentChange}
                       />
                       <div className="input-group-append">
-                        <Button type="submit" color="primary">
+                        <Button
+                          type="submit"
+                          color="primary"
+                          disabled={isSubmitting || !comment.trim()}
+                        >
                           Comment
                         </Button>
                       </div>

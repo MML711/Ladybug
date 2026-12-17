@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import {
   Container,
-  Row,
   Form,
   FormGroup,
   Label,
@@ -10,34 +9,20 @@ import {
   Button,
 } from "reactstrap";
 import API from "../../utils/API";
+import PeoplePicker, { toPeople } from "./PeoplePicker";
 
 const UpdateProject = (props) => {
-  const [values, setValues] = useState({
+  // Read once, when the form opens (a function, so later renders don't
+  // read the props again).
+  const [values, setValues] = useState(() => ({
     name: props.projectData.name,
-    description: props.projectData.description,
+    description: props.projectData.description || "",
     team: props.projectTeam,
-  });
+  }));
 
   const handleChange = (event) => {
-    let value;
-
-    if (
-      event.target.type === "select" ||
-      event.target.type === "select-multiple"
-    ) {
-      value = Array.from(
-        event.target.selectedOptions,
-        (option) => option.value
-      );
-    } else {
-      value = event.target.value;
-    }
-    const name = event.target.name;
-
-    setValues({
-      ...values,
-      [name]: value,
-    });
+    const { name, value } = event.target;
+    setValues((current) => ({ ...current, [name]: value }));
   };
 
   async function submit(event) {
@@ -47,9 +32,12 @@ const UpdateProject = (props) => {
       await API.updateProject(props.projectData.id, values);
       await API.removeAllTeamMembers(props.projectData.id);
 
-      values.team.forEach(async (teammateId) => {
-        await API.addTeamMember(props.projectData.id, { userId: teammateId });
-      });
+      // Wait for every team member to be added before the list reloads.
+      await Promise.all(
+        values.team.map((userId) =>
+          API.addTeamMember(props.projectData.id, { userId })
+        )
+      );
     } catch (err) {
       console.log(err);
     }
@@ -64,60 +52,46 @@ const UpdateProject = (props) => {
     return (
       <Container fluid>
         <Form onSubmit={submit}>
-          <Row>
-            <FormGroup>
-              <Label
-                htmlFor="name"
-                className="lease-form-label mandatory-entry"
-              >
-                Project Name
-              </Label>
-              <Input
-                id="name"
-                type="text"
-                name="name"
-                className="lease-form-input"
-                placeholder="Enter project name"
-                value={values.name}
-                onChange={handleChange}
-              />
-            </FormGroup>
-          </Row>
-          <Row>
-            <FormGroup>
-              <Label for="description">Project Description</Label>
-              <Input
-                type="textarea"
-                name="description"
-                id="description"
-                placeholder="Enter description"
-                value={values.description}
-                onChange={handleChange}
-                rows="5"
-              />
-            </FormGroup>
-          </Row>
-          <Row>
-            <FormGroup>
-              <Label for="team">Update Team Members</Label>
-              <Input
-                type="select"
-                name="team"
-                id="team"
-                value={values.team}
-                onChange={handleChange}
-                multiple
-              >
-                {props.allUsers.map((user, key) => {
-                  return (
-                    <option key={key} id={user.id} value={user.id}>
-                      {user.first_name} {user.last_name}
-                    </option>
-                  );
-                })}
-              </Input>
-            </FormGroup>
-          </Row>
+          <FormGroup>
+            <Label
+              htmlFor="name"
+              className="lease-form-label mandatory-entry"
+            >
+              Project Name
+            </Label>
+            <Input
+              id="name"
+              type="text"
+              name="name"
+              className="lease-form-input"
+              placeholder="Enter project name"
+              value={values.name}
+              onChange={handleChange}
+            />
+          </FormGroup>
+          <FormGroup>
+            <Label for="description">Project Description</Label>
+            <Input
+              type="textarea"
+              name="description"
+              id="description"
+              placeholder="Enter description"
+              value={values.description}
+              onChange={handleChange}
+              rows="5"
+            />
+          </FormGroup>
+          <FormGroup>
+            <Label>Team Members</Label>
+            <PeoplePicker
+              id="team"
+              label="Team members"
+              people={toPeople(props.allUsers)}
+              selected={values.team}
+              onChange={(team) => setValues((v) => ({ ...v, team }))}
+              emptyText="There's no one to add yet."
+            />
+          </FormGroup>
 
           <Button color="success" type="submit">
             Submit

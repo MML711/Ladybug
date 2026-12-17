@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="CLIENT/src/assets/img/brand/ladybug.png" alt="Ladybug bug tracker logo" width="260">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo-light.png" alt="Ladybug bug tracker logo" width="260">
+  </picture>
 </p>
 
 # Ladybug
@@ -13,11 +16,15 @@ It is built with React on the front end, and Node.js, Express and PostgreSQL on 
   **Live demo:** https://your-app.example.com
 -->
 
-<!--
-  Screenshots: save images in docs/screenshots/ and uncomment these lines.
-  ![Dashboard](docs/screenshots/dashboard.png)
-  ![Project page](docs/screenshots/project.png)
--->
+![A tour of Ladybug: signing in with the demo account, the dashboard's projects and charts, a project's team and tickets, then one ticket's details and comment thread](docs/screenshots/tour.gif)
+
+| Sign in | Dashboard |
+| --- | --- |
+| ![The sign-in page](docs/screenshots/sign-in.png) | ![The dashboard: every project with its team, and charts of your tickets by type, priority and status](docs/screenshots/dashboard.png) |
+| **Project** | **Administration** |
+| ![A project's team and tickets, with the selected ticket highlighted](docs/screenshots/project.png) | ![The Administration page: a list of people, and the selected person's details and role](docs/screenshots/administration.png) |
+
+The screenshots use the demo data from `npm run db:seed` (see [Getting started](#getting-started)).
 
 ## Features
 
@@ -26,10 +33,18 @@ It is built with React on the front end, and Node.js, Express and PostgreSQL on 
 - **Projects**: admins and project managers create, edit and delete projects, and pick each project's team.
 - **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, then assign developers to them.
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
-- **Dashboard**: a list of all projects, plus pie charts of your own tickets by type, priority and status.
+- **Dashboard**: a list of all projects, plus charts of your own tickets by type, priority and status, with a count for each.
 - **My tickets**: every ticket you have opened, across all projects, with how long each has been outstanding.
-- **Profile**: view your details and upload a profile photo (stored in Firebase Storage).
+- **Profile**: view your details and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage). Until then, your initials are shown.
 - **Administration**: admins can edit any user's details and role, and remove users.
+
+**Creating a ticket:** give it a title and description, pick its type and priority, and tick who works on it. It goes to the top of the project's list.
+
+![Creating a ticket: filling in the form, ticking two people to assign, then opening the new ticket from the top of the list](docs/screenshots/create-ticket.gif)
+
+**Commenting:** each ticket has its own thread, shown beside the ticket's details.
+
+![Commenting: opening a ticket, writing a reply to a question in its thread, and posting it](docs/screenshots/comment.gif)
 
 ## Roles and permissions
 
@@ -115,6 +130,22 @@ Then create the database and its tables. This uses the connection details in `.e
 npm run db:setup
 ```
 
+To try the app with sample data, also run:
+
+```bash
+npm run db:seed
+```
+
+This adds four projects with teams, tickets and comments, and an account for each role. They all use the password `ladybug-demo`:
+
+| Role            | Email                   |
+| --------------- | ----------------------- |
+| Admin           | `admin@example.com`     |
+| Project manager | `manager@example.com`   |
+| Developer       | `developer@example.com` |
+
+Run it again to reset the demo data, or run `npm run db:seed -- --remove` to remove it. It never touches other accounts or projects.
+
 ### 3. Set up the frontend
 
 In a second terminal:
@@ -138,6 +169,8 @@ npm start        # App on http://localhost:3000, opens in your browser
 ```
 
 ### 5. Create your first admin
+
+If you added the demo data, sign in as `admin@example.com` and skip this step.
 
 Every new account starts as a developer. To reach the Administration page:
 
@@ -245,7 +278,7 @@ All endpoints are under `/api`. Every endpoint except sign-up and login needs th
 | POST   | `/auth/login` | Log in; returns a token and the user's role |
 | GET    | `/users` | List all users |
 | GET    | `/users/:id` | The signed-in user's profile (the token decides which user) |
-| PATCH  | `/users/:id` | Update the signed-in user's profile photo |
+| PATCH  | `/users/:id` | Update the signed-in user's profile photo (only a Firebase Storage link is accepted) |
 | PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
 | DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
 | GET    | `/projects` | List all projects |
@@ -278,6 +311,7 @@ All endpoints are under `/api`. Every endpoint except sign-up and login needs th
 | --------- | ------------------ | ------------ |
 | `API/`    | `npm start`        | Runs the API with nodemon, restarting on file changes |
 | `API/`    | `npm run db:setup` | Creates the database if needed and applies `db/schema.sql` |
+| `API/`    | `npm run db:seed`  | Adds demo data, or resets it. Add `-- --remove` to remove it |
 | `CLIENT/` | `npm start`        | Runs the React development server |
 | `CLIENT/` | `npm run build`    | Builds the production bundle into `CLIENT/build/` |
 

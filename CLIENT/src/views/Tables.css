@@ -1,11 +1,46 @@
+/* The ticket whose details show below the table */
+.ticketRow.is-selected {
+    background-color: #eef1fd;
+    box-shadow: inset 3px 0 0 #5e72e4;
+}
+
 .ticketRow:hover {
     background-color: #1592ee;
     color: #f8fbfd;
     cursor: pointer;
 }
 
-.listItem:hover {
-    background-color: #f4f5f7;
-    color: black;
-    cursor: pointer;
+/* A project's tickets table fits its card on a laptop: titles may wrap, and
+   descriptions stop after two lines so long ones don't make the rows tall. */
+.ticketTitle {
+    white-space: normal !important;
+    min-width: 140px;
+}
+
+/* A project's team: the member cell may shrink to the card, cutting a long
+   email address short with "…" (it shows in full on hover). */
+.teamMember {
+    max-width: 0;
+    width: 100%;
+}
+
+.teamMember .media-body {
+    min-width: 0;
+}
+
+.ticketDescription {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    min-width: 160px;
+}
+
+/* A project's team on the dashboard: a row of circles with a small gap, so
+   every person's initials can be read. */
+.team-avatars {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }

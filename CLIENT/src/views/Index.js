@@ -52,7 +52,8 @@ import TicketsPieChart from "components/Charts/TicketsPieChart";
 import API from "../utils/API";
 
 const Index = (props) => {
-  const [userTickets, setUserTickets] = useState([]);
+  // null until loaded, so the charts can tell "loading" from "no tickets".
+  const [userTickets, setUserTickets] = useState(null);
 
   if (window.Chart) {
     parseOptions(Chart, chartOptions());
@@ -85,7 +86,10 @@ const Index = (props) => {
 
   return (
     <>
-      <Header />
+      <Header
+        title="Dashboard"
+        subtitle="Every project, and your tickets by type, priority and status."
+      />
       {/* Page content */}
       <Container className="mt--7 h-100" fluid>
         <Row>

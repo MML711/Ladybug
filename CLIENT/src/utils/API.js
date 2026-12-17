@@ -106,6 +106,8 @@ const API = {
       },
     }).then((res) => res.json());
   },
+  // Creating and updating return the response itself, so the forms can tell
+  // a failed save (response.ok is false) from a successful one.
   createTicket: function (projectId, payload) {
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}`, {
       method: "POST",
@@ -114,7 +116,7 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(payload),
-    }).then((res) => res.json());
+    });
   },
   updateTicket: function (projectId, ticketId, payload) {
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}/${ticketId}`, {
@@ -124,7 +126,7 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(payload),
-    }).then((res) => res.json());
+    });
   },
   deleteTicket: function (projectId, ticketId) {
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}/${ticketId}`, {
@@ -238,7 +240,7 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(pic),
-    }).then((res) => res.json());
+    });
   },
   deleteProject: function (projectId) {
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/projects/${projectId}`, {
@@ -301,7 +303,7 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(payload),
-    }).then((res) => res.json());
+    });
   },
 };
 

@@ -22,20 +22,8 @@ import API from "utils/API";
 import { Link } from "react-router-dom";
 
 // reactstrap components
-import {
-  Button,
-  Card,
-  CardHeader,
-  CardBody,
-  FormGroup,
-  Form,
-  Input,
-  InputGroupAddon,
-  InputGroupText,
-  InputGroup,
-  Row,
-  Col,
-} from "reactstrap";
+import { Button, Form } from "reactstrap";
+import AuthField from "components/Forms/AuthField";
 import { useContext } from "react";
 import { AuthContext } from "context/AuthContext";
 
@@ -71,12 +59,8 @@ const Login = (props) => {
       expiration.setHours(expiration.getHours() + 15);
       localStorage.setItem("expiration", expiration.toISOString());
 
-      if (auth === "admin") {
-        props.navigate("/admin");
-      } else if (auth === "developer" || auth === "project manager") {
-        console.log("here");
-        props.navigate("/index");
-      }
+      // Every role starts on the dashboard.
+      props.navigate("/index");
 
       values.email = "";
       values.password = "";
@@ -88,102 +72,41 @@ const Login = (props) => {
     }
   }
 
+  const fieldProps = { values, errors, onChange: handleChange };
+
+  // The layout (layouts/Auth.js) provides the card around this.
   return (
     <>
-      <Col lg="5" md="7">
-        <Card className="bg-secondary shadow border-0">
-          <CardHeader className="bg-transparent pb-5">
-            <div className="text-muted text-center mt-2 mb-4">
-              <h2 className="text-muted text-center mt-2 mb-2">Sign in</h2>
-            </div>
-          </CardHeader>
-          <CardBody className="px-lg-5 py-lg-5">
-            <div className="text-center text-muted mb-4">
-              <small>Sign in with credentials</small>
-            </div>
-            <Form role="form" onSubmit={handleSubmit}>
-              <FormGroup className="mb-3">
-                <InputGroup className="input-group-alternative">
-                  <InputGroupAddon addonType="prepend">
-                    <InputGroupText>
-                      <i className="ni ni-email-83" />
-                    </InputGroupText>
-                  </InputGroupAddon>
-                  <Input
-                    placeholder="Email"
-                    name="email"
-                    type="email"
-                    autoComplete="new-email"
-                    value={values.email}
-                    onChange={handleChange}
-                  />
-                  {errors.email && (
-                    <div style={{ fontSize: 12, color: "red" }}>
-                      {errors.title}
-                    </div>
-                  )}
-                </InputGroup>
-              </FormGroup>
-              <FormGroup>
-                <InputGroup className="input-group-alternative">
-                  <InputGroupAddon addonType="prepend">
-                    <InputGroupText>
-                      <i className="ni ni-lock-circle-open" />
-                    </InputGroupText>
-                  </InputGroupAddon>
-                  <Input
-                    placeholder="Password"
-                    name="password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={values.password}
-                    onChange={handleChange}
-                  />
-                  {errors.password && (
-                    <div style={{ fontSize: 12, color: "red" }}>
-                      {errors.title}
-                    </div>
-                  )}
-                </InputGroup>
-              </FormGroup>
-              <div className="custom-control custom-control-alternative custom-checkbox">
-                <input
-                  className="custom-control-input"
-                  id=" customCheckLogin"
-                  type="checkbox"
-                />
-                <label
-                  className="custom-control-label"
-                  htmlFor=" customCheckLogin"
-                >
-                  <span className="text-muted">Remember me</span>
-                </label>
-              </div>
-              <div className="text-center">
-                <Button className="my-4" color="primary" type="submit">
-                  Sign in
-                </Button>
-              </div>
-            </Form>
-          </CardBody>
-        </Card>
-        <Row className="mt-3">
-          <Col xs="6">
-            <a
-              className="text-light"
-              href="#pablo"
-              onClick={(e) => e.preventDefault()}
-            >
-              <small>Forgot password?</small>
-            </a>
-          </Col>
-          <Col className="text-right" xs="6">
-            <Link to="/auth/register">
-              <small>Create new account</small>
-            </Link>
-          </Col>
-        </Row>
-      </Col>
+      <h2 className="mb-1">Sign in</h2>
+      <p className="text-muted mb-4">
+        Welcome back. Sign in to see your projects and tickets.
+      </p>
+      <Form role="form" onSubmit={handleSubmit}>
+        <AuthField
+          icon="ni ni-email-83"
+          name="email"
+          type="email"
+          placeholder="Email"
+          autoComplete="email"
+          {...fieldProps}
+        />
+        <AuthField
+          icon="ni ni-lock-circle-open"
+          name="password"
+          type="password"
+          placeholder="Password"
+          autoComplete="current-password"
+          {...fieldProps}
+        />
+        <Button className="mt-2" color="primary" type="submit" block>
+          Sign in
+        </Button>
+      </Form>
+      <p className="text-center text-muted mt-4 mb-0">
+        <small>
+          New here? <Link to="/auth/register">Create an account</Link>
+        </small>
+      </p>
     </>
   );
 };

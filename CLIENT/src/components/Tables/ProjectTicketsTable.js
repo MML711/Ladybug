@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React from "react";
 import "../../views/Tables.css";
 
 // reactstrap components
@@ -9,7 +9,6 @@ import {
   DropdownItem,
   UncontrolledDropdown,
   DropdownToggle,
-  Media,
   Table,
   Button,
   Row,
@@ -21,6 +20,8 @@ import {
 } from "reactstrap";
 
 import PaginationComponent from "./PaginationComponent";
+import usePagination from "./usePagination";
+import { EmptyRow } from "../EmptyState";
 import CreateTicket from "../Forms/CreateTicket";
 import UpdateTicket from "../Forms/UpdateTicket";
 import API from "../../utils/API";
@@ -32,6 +33,7 @@ const ProjectTicketsTable = ({
   setProjectTickets,
   projectTeam,
   selectedTicket,
+  selectedTicketId,
   setSelectedTicketId,
   toggleCreateTicket,
   toggleEditTicket,
@@ -42,32 +44,26 @@ const ProjectTicketsTable = ({
   const canManage = isManager();
   const userId = getUserId();
 
-  //pagination
-  const [totalTickets, setTotalTickets] = useState(0);
-  const [currentTicketPage, setCurrentTicketPage] = useState(1);
   const ticketsPerPage = 6;
+  const { pageItems: ticketsData, currentPage, setPage, pageCount, total } =
+    usePagination(projectTickets, ticketsPerPage);
 
-  //pagination for tickets table
-  const ticketsData = useMemo(() => {
-    let computedTickets = projectTickets;
-
-    setTotalTickets(computedTickets.length);
-
-    //current page slice
-    return computedTickets.slice(
-      (currentTicketPage - 1) * ticketsPerPage,
-      (currentTicketPage - 1) * ticketsPerPage + ticketsPerPage
+  const deleteTicket = async (ticket) => {
+    const sure = window.confirm(
+      `Delete the ticket "${ticket.title}" and its comments? This can't be undone.`
     );
-  }, [projectTickets, currentTicketPage]);
+    if (!sure) return;
 
-  const deleteTicket = async (ticketId) => {
-    const response = await API.deleteTicket(projectId, ticketId);
+    const response = await API.deleteTicket(projectId, ticket.id);
 
     if (!response.ok) {
       const { msg } = await response.json().catch(() => ({}));
       alert(msg || "Couldn't delete the ticket");
       return;
     }
+
+    // Opening the "⋮" menu selected this ticket; it's gone now.
+    setSelectedTicketId("");
 
     const projectTicketsRes = await API.getProjectTickets(projectId);
     setProjectTickets(projectTicketsRes);
@@ -112,26 +108,31 @@ const ProjectTicketsTable = ({
           </tr>
         </thead>
         <tbody>
+          {projectTickets.length === 0 && (
+            <EmptyRow colSpan={4} icon="ni ni-bullet-list-67">
+              No tickets yet. Add the first one with New Ticket.
+            </EmptyRow>
+          )}
           {ticketsData.map((ticket) => {
+            // The ticket shown in Ticket details below
+            const isSelected = String(ticket.id) === String(selectedTicketId);
+
             return (
               <tr
                 key={ticket.id}
                 id={ticket.id}
-                className="ticketRow"
+                className={isSelected ? "ticketRow is-selected" : "ticketRow"}
+                aria-current={isSelected ? "true" : undefined}
                 onClick={() => {
                   setSelectedTicketId(ticket.id);
                 }}
               >
-                <th>
-                  <Media>{ticket.title}</Media>
-                </th>
-                <td
-                  style={{
-                    whiteSpace: "unset",
-                    wordWrap: "break-word",
-                  }}
-                >
-                  {ticket.description}
+                <th className="ticketTitle">{ticket.title}</th>
+                <td>
+                  {/* The first two lines; Ticket details shows all of it. */}
+                  <div className="ticketDescription" title={ticket.description}>
+                    {ticket.description}
+                  </div>
                 </td>
                 <td key={ticket.user_id}>
                   {ticket.first_name} {ticket.last_name}
@@ -146,6 +147,7 @@ const ProjectTicketsTable = ({
                       onClick={() => {
                         setSelectedTicketId(ticket.id);
                       }}
+                      aria-label={`Actions for ${ticket.title}`}
                     >
                       <i className="fas fa-ellipsis-v" />
                     </DropdownToggle>
@@ -157,10 +159,10 @@ const ProjectTicketsTable = ({
                       {(canManage || ticket.user_id === userId) && (
                         <DropdownItem
                           onClick={() => {
-                            deleteTicket(ticket.id);
+                            deleteTicket(ticket);
                           }}
                         >
-                          Remove Ticket
+                          Delete Ticket
                         </DropdownItem>
                       )}
                     </DropdownMenu>
@@ -169,29 +171,30 @@ const ProjectTicketsTable = ({
               </tr>
             );
           })}
-
-          <Modal isOpen={isEditTicketOpen} toggle={toggleEditTicket}>
-            <Container className="m-4 align-self-center" fluid>
-              <ModalHeader toggle={toggleEditTicket}>Edit Ticket</ModalHeader>
-              <UpdateTicket
-                team={projectTeam}
-                ticketData={selectedTicket}
-                toggle={toggleEditTicket}
-                setProjectTickets={setProjectTickets}
-                assignedDevs={assignedDevs}
-              />
-            </Container>
-          </Modal>
         </tbody>
       </Table>
-      <CardFooter>
-        <PaginationComponent
-          total={totalTickets}
-          itemsPerPage={ticketsPerPage}
-          currentPage={currentTicketPage}
-          onPageChange={(page) => setCurrentTicketPage(page)}
-        />
-      </CardFooter>
+      <Modal isOpen={isEditTicketOpen} toggle={toggleEditTicket}>
+        <Container className="m-4 align-self-center" fluid>
+          <ModalHeader toggle={toggleEditTicket}>Edit Ticket</ModalHeader>
+          <UpdateTicket
+            team={projectTeam}
+            ticketData={selectedTicket}
+            toggle={toggleEditTicket}
+            setProjectTickets={setProjectTickets}
+            assignedDevs={assignedDevs}
+          />
+        </Container>
+      </Modal>
+      {pageCount > 1 && (
+        <CardFooter>
+          <PaginationComponent
+            total={total}
+            itemsPerPage={ticketsPerPage}
+            currentPage={currentPage}
+            onPageChange={setPage}
+          />
+        </CardFooter>
+      )}
     </Card>
   );
 };

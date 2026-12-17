@@ -1,7 +1,11 @@
-import React, { useState, useMemo } from "react";
+import React from "react";
 import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
-import parsePhoneNumber from "libphonenumber-js";
+import usePagination from "./usePagination";
+import { EmptyRow } from "../EmptyState";
+import Avatar from "../Avatar";
+import "../../views/Tables.css";
+import { formatPhone } from "../../utils/phone";
 import API from "../../utils/API";
 import { isManager } from "../../utils/currentUser";
 
@@ -16,8 +20,6 @@ import {
   Media,
   Table,
   Button,
-  Row,
-  Col,
   Modal,
   ModalHeader,
   CardFooter,
@@ -32,26 +34,17 @@ function ProjectTeamTable({
 }) {
   const canManage = isManager();
 
-  //pagination
-  const [totalTeamMembers, setTotalTeamMembers] = useState(0);
-  const [currentTeamMembersPage, setCurrentTeamMembersPage] = useState(1);
   const teamMembersPerPage = 6;
+  const { pageItems: teamMembersData, currentPage, setPage, pageCount, total } =
+    usePagination(projectTeam, teamMembersPerPage);
 
-  //pagination for team table
-  const teamMembersData = useMemo(() => {
-    let computedTeamMembers = projectTeam;
-
-    setTotalTeamMembers(computedTeamMembers.length);
-
-    //current page slice
-    return computedTeamMembers.slice(
-      (currentTeamMembersPage - 1) * teamMembersPerPage,
-      (currentTeamMembersPage - 1) * teamMembersPerPage + teamMembersPerPage
+  const removeTeamMember = async (user) => {
+    const sure = window.confirm(
+      `Remove ${user.first_name} ${user.last_name} from this project's team?`
     );
-  }, [projectTeam, currentTeamMembersPage]);
+    if (!sure) return;
 
-  const removeTeamMember = async (projectId, userId) => {
-    const response = await API.removeTeamMember(projectId, userId);
+    const response = await API.removeTeamMember(projectId, user.user_id);
 
     if (!response.ok) {
       const { msg } = await response.json().catch(() => ({}));
@@ -65,71 +58,92 @@ function ProjectTeamTable({
 
   return (
     <Card className="shadow">
-      <CardHeader className="border-0">
-        <Row className="align-items-center">
-          <Col>
-            <h3 className="mb-0">Team</h3>
-          </Col>
-
-          <Col>
-            <div className="col text-right">
-              {canManage && (
-                <Button color="primary" onClick={toggleNewMember} size="sm">
-                  New Member
-                </Button>
-              )}
-
-              <Modal isOpen={isNewMemberOpen} onClose={toggleNewMember}>
-                <ModalHeader toggle={toggleNewMember}>Add Member</ModalHeader>
-                <AddTeamMember
-                  projectId={projectId}
-                  toggle={toggleNewMember}
-                  setProjectTeam={setProjectTeam}
-                />
-              </Modal>
-            </div>
-          </Col>
-        </Row>
+      <CardHeader className="border-0 d-flex align-items-center justify-content-between">
+        <h3 className="mb-0">Team</h3>
+        {canManage && (
+          <Button
+            color="primary"
+            onClick={toggleNewMember}
+            size="sm"
+            className="text-nowrap"
+          >
+            New Member
+          </Button>
+        )}
       </CardHeader>
+
+      <Modal isOpen={isNewMemberOpen} toggle={toggleNewMember}>
+        <ModalHeader toggle={toggleNewMember}>Add Member</ModalHeader>
+        <AddTeamMember
+          projectId={projectId}
+          toggle={toggleNewMember}
+          setProjectTeam={setProjectTeam}
+        />
+      </Modal>
 
       <Table className="align-items-center table-flush" responsive>
         <thead className="thead-light">
           <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Phone</th>
+            <th scope="col">Member</th>
             <th scope="col" />
           </tr>
         </thead>
         <tbody>
+          {projectTeam.length === 0 && (
+            <EmptyRow colSpan={2} icon="ni ni-single-02">
+              {canManage
+                ? "No one is on this team yet. Add people with New Member."
+                : "No one is on this team yet."}
+            </EmptyRow>
+          )}
           {teamMembersData.map((user) => {
             return (
-              <tr key={user.user_id} className="teamRow">
-                <th>
-                  <Media>
-                    {user.first_name} {user.last_name}
+              <tr key={user.user_id}>
+                {/* Photo, name and contact details stacked in one cell, so
+                    they fit the narrow card */}
+                <td className="teamMember pr-2">
+                  <Media className="align-items-center">
+                    <Avatar
+                      size="sm"
+                      className="mr-3"
+                      src={user.profile_picture}
+                      firstName={user.first_name}
+                      lastName={user.last_name}
+                    />
+                    <Media body>
+                      <div className="font-weight-bold text-sm text-dark text-truncate">
+                        {user.first_name} {user.last_name}
+                      </div>
+                      <a
+                        className="d-block text-sm text-truncate"
+                        href={`mailto:${user.email}`}
+                        title={user.email}
+                      >
+                        {user.email}
+                      </a>
+                      {user.phone && (
+                        <div className="text-muted text-xs">
+                          {formatPhone(user.phone)}
+                        </div>
+                      )}
+                    </Media>
                   </Media>
-                </th>
-                <td>{user.email}</td>
-                <td>{parsePhoneNumber(user.phone, "US").formatNational()}</td>
-                <td className="text-right">
+                </td>
+                <td className="text-right pl-0" style={{ width: 1 }}>
                   {canManage && (
                     <UncontrolledDropdown>
                       <DropdownToggle
                         className="btn-icon-only text-light"
-                        href="#pablo"
                         role="button"
                         size="sm"
                         color=""
-                        onClick={(e) => e.preventDefault()}
+                        aria-label={`Actions for ${user.first_name} ${user.last_name}`}
                       >
                         <i className="fas fa-ellipsis-v" />
                       </DropdownToggle>
                       <DropdownMenu className="dropdown-menu-arrow" right>
                         <DropdownItem
-                          onClick={() =>
-                            removeTeamMember(projectId, user.user_id)
-                          }
+                          onClick={() => removeTeamMember(user)}
                         >
                           Remove Team Member
                         </DropdownItem>
@@ -142,14 +156,16 @@ function ProjectTeamTable({
           })}
         </tbody>
       </Table>
-      <CardFooter>
-        <PaginationComponent
-          total={totalTeamMembers}
-          itemsPerPage={teamMembersPerPage}
-          currentPage={currentTeamMembersPage}
-          onPageChange={(page) => setCurrentTeamMembersPage(page)}
-        />
-      </CardFooter>
+      {pageCount > 1 && (
+        <CardFooter>
+          <PaginationComponent
+            total={total}
+            itemsPerPage={teamMembersPerPage}
+            currentPage={currentPage}
+            onPageChange={setPage}
+          />
+        </CardFooter>
+      )}
     </Card>
   );
 }

@@ -60,7 +60,7 @@ export const getProjectUsers = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      "SELECT user_id, first_name, last_name, phone, email FROM users JOIN user_projects ON (user_projects.user_id = users.id) WHERE project_id = $1 ORDER BY users.id",
+      "SELECT user_id, first_name, last_name, phone, email, profile_picture FROM users JOIN user_projects ON (user_projects.user_id = users.id) WHERE project_id = $1 ORDER BY users.id",
       [projectId]
     );
 

@@ -18,26 +18,25 @@
 import React from "react";
 import { useLocation, Route, Routes, Navigate, useNavigate } from "react-router-dom";
 // reactstrap components
-import { Container, Row, Col } from "reactstrap";
-
-// core components
-import AuthNavbar from "components/Navbars/AuthNavbar.js";
-import AuthFooter from "components/Footers/AuthFooter.js";
+import { Card, Container, Row, Col } from "reactstrap";
 
 import routes from "routes.js";
+import Logo from "components/Logo";
+import ladybug from "assets/img/brand/ladybug-mark.png";
 
+const FEATURES = [
+  ["ni ni-folder-17", "Projects with their own teams"],
+  ["ni ni-bullet-list-67", "Tickets with a priority, a status and assignees"],
+  ["ni ni-chat-round", "A comment thread on every ticket"],
+];
+
+// The sign-in and sign-up pages: one card with the brand on the left and the
+// form on the right. On small screens only the form is shown.
 const Auth = (props) => {
   const mainContent = React.useRef(null);
   const location = useLocation();
-
   const navigate = useNavigate();
 
-  React.useEffect(() => {
-    document.body.classList.add("bg-default");
-    return () => {
-      document.body.classList.remove("bg-default");
-    };
-  }, []);
   React.useEffect(() => {
     document.documentElement.scrollTop = 0;
     document.scrollingElement.scrollTop = 0;
@@ -57,48 +56,74 @@ const Auth = (props) => {
   };
 
   return (
-    <>
-      <div className="main-content" ref={mainContent}>
-        <AuthNavbar />
-        <div className="header bg-gradient-light py-7 py-lg-8">
-          <Container>
-            <div className="header-body text-center mb-7">
-              <Row className="justify-content-center">
-                <Col lg="5" md="6">
-                  <h1 className="text-white">Bug Tracker</h1>
-                  <p className="text-lead text-light">Login or register</p>
+    <div
+      className="main-content position-relative min-vh-100 d-flex flex-column justify-content-center py-5"
+      ref={mainContent}
+    >
+      {/* The top half uses the same background as the signed-in pages */}
+      <div
+        className="header bg-white position-absolute w-100"
+        style={{ top: 0, left: 0, height: "50%" }}
+      >
+        <span className="mask bg-gradient-default opacity-8" />
+      </div>
+      <Container className="position-relative">
+        <Row className="justify-content-center">
+          <Col xl="9" lg="11">
+            <Card className="shadow border-0 overflow-hidden">
+              <Row noGutters>
+                {/* Brand panel, hidden on small screens */}
+                <Col
+                  md="5"
+                  className="d-none d-md-flex flex-column bg-gradient-default text-white p-5 position-relative"
+                >
+                  <Logo light tagline className="align-self-start" />
+                  {/* A large, faint ladybug behind the text */}
+                  <img
+                    src={ladybug}
+                    alt=""
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      right: "1.5rem",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      height: "220px",
+                      opacity: 0.15,
+                    }}
+                  />
+                  <div className="my-auto py-4 position-relative">
+                    <h2 className="text-white mb-4">
+                      Track every bug from report to fix.
+                    </h2>
+                    <ul className="list-unstyled mb-0">
+                      {FEATURES.map(([icon, text]) => (
+                        <li key={text} className="d-flex mb-2">
+                          <i className={`${icon} mt-1 mr-3`} />
+                          <span>{text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Col>
+                <Col md="7" className="bg-white p-4 p-lg-5">
+                  <div className="d-md-none mb-4">
+                    <Logo size="sm" />
+                  </div>
+                  <Routes>
+                    {getRoutes(routes)}
+                    <Route path="*" element={<Navigate to="/auth/login" replace />} />
+                  </Routes>
                 </Col>
               </Row>
-            </div>
-          </Container>
-          <div className="separator separator-bottom separator-skew zindex-100">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              preserveAspectRatio="none"
-              version="1.1"
-              viewBox="0 0 2560 100"
-              x="0"
-              y="0"
-            >
-              <polygon
-                className="fill-default"
-                points="2560 0 2560 100 0 100"
-              />
-            </svg>
-          </div>
-        </div>
-        {/* Page content */}
-        <Container className="mt--8 pb-5">
-          <Row className="justify-content-center">
-            <Routes>
-              {getRoutes(routes)}
-              <Route path="*" element={<Navigate to="/auth/login" replace />} />
-            </Routes>
-          </Row>
-        </Container>
-      </div>
-      <AuthFooter />
-    </>
+            </Card>
+            <p className="text-center text-muted mt-4 mb-0">
+              <small>© {new Date().getFullYear()} Ladybug</small>
+            </p>
+          </Col>
+        </Row>
+      </Container>
+    </div>
   );
 };
 

@@ -5,9 +5,11 @@ import "./Tables.css";
 
 // core components
 import Header from "components/Headers/Header.js";
+import EmptyState from "components/EmptyState";
 
-import parsePhoneNumber, { AsYouType } from "libphonenumber-js";
 import API from "../utils/API";
+import { isValidPhone, splitPhone, toStoredPhone } from "../utils/phone";
+import PhoneField from "components/Forms/PhoneField";
 
 // reactstrap components
 import {
@@ -25,24 +27,35 @@ import {
   Col,
 } from "reactstrap";
 
+const NO_USER = {
+  id: "",
+  first_name: "",
+  last_name: "",
+  phone: "",
+  email: "",
+  user_authority: "",
+};
+
+const TOAST_OPTIONS = {
+  position: "top-right",
+  autoClose: 5000,
+  hideProgressBar: false,
+  closeOnClick: true,
+  pauseOnHover: true,
+  draggable: true,
+  progress: undefined,
+};
+
 const Administration = () => {
     const [allDevs, setAllDevs] = useState([]);
-    const [selectedDev, setSelectedDev] = useState({
-      id: "",
-      first_name: "",
-      last_name: "",
-      phone: "",
-      email: "",
-      user_authority: "",
-    });
+    const [selectedDev, setSelectedDev] = useState(NO_USER);
     const [values, setValues] = useState({});
-  
-    //phone number client format handling
-    const asYouType = new AsYouType("PL");
-    const parseDigits = (string) => (string.match(/\d+/g) || []).join("");
-  
+
+    // The form starts with the selected person's details, the phone number
+    // split into its country and the number ("US", "(415) 555-0101").
     useEffect(() => {
-      setValues(selectedDev);
+      const { country, number } = splitPhone(selectedDev.phone);
+      setValues({ ...selectedDev, phoneCountry: country, phone: number });
     }, [selectedDev]);
   
     useEffect(() => {
@@ -54,12 +67,12 @@ const Administration = () => {
   
           setAllDevs(organization);
         } catch (err) {
-          if (!DOMException) {
-            console.log(err);
+          if (err.name !== "AbortError") {
+            console.error("Couldn't load the users:", err);
           }
         }
       };
-  
+
       fetchOrganization();
   
       return () => {
@@ -67,34 +80,28 @@ const Administration = () => {
       };
     }, []);
   
-    const removeUser = async (id) => {
-      if (window.confirm("Are you sure you want to remove user?")) {
-        try {
-          const response = await API.removeUser(id);
-          const { msg } = await response.json().catch(() => ({}));
-          const toastOptions = {
-            position: "top-right",
-            autoClose: 5000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-          };
+    const removeUser = async () => {
+      const name = `${selectedDev.first_name} ${selectedDev.last_name}`;
+      const sure = window.confirm(
+        `Remove ${name}? Their account is deleted. This can't be undone.`
+      );
+      if (!sure) return;
 
-          if (response.ok) {
-            toast.success("User removed", toastOptions);
-          } else {
-            toast.error(msg || "Couldn't remove the user", toastOptions);
-          }
-  
-          const organization = await API.getUsers();
-          setAllDevs(organization);
-        } catch (err) {
-          console.log("User deletion failed ");
+      try {
+        const response = await API.removeUser(selectedDev.id);
+        const { msg } = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          toast.success(`${name} was removed`, TOAST_OPTIONS);
+          setSelectedDev(NO_USER);
+        } else {
+          toast.error(msg || "Couldn't remove the user", TOAST_OPTIONS);
         }
-      } else {
-        console.log("Deletion aborted");
+
+        const organization = await API.getUsers();
+        setAllDevs(organization);
+      } catch (err) {
+        toast.error("Couldn't reach the server", TOAST_OPTIONS);
       }
     };
   
@@ -105,63 +112,101 @@ const Administration = () => {
       setValues({ ...values, [name]: value });
     };
   
+    // Same rules as sign-up. The API checks the names, email and role again.
+    const validate = () => {
+      if (!values.first_name?.trim() || !values.last_name?.trim()) {
+        return "First and last name are required";
+      }
+      if (!/^\S+@\S+\.\S+$/.test(values.email?.trim() || "")) {
+        return "Enter a valid email address";
+      }
+      if (values.phone && !isValidPhone(values.phone, values.phoneCountry)) {
+        return "Enter a valid phone number for the country you picked";
+      }
+      return null;
+    };
+
     const handleSubmit = async (e) => {
       e.preventDefault();
-  
-      //TODO: add validation, especially for phone number
-  
-      const formattedValues = {
-        id: values.id,
-        first_name: values.first_name,
-        last_name: values.last_name,
-        phone: parsePhoneNumber(values.phone, "PL").number,
-        email: values.email,
+
+      const error = validate();
+      if (error) {
+        toast.error(error, TOAST_OPTIONS);
+        return;
+      }
+
+      const changes = {
+        first_name: values.first_name.trim(),
+        last_name: values.last_name.trim(),
+        phone: values.phone
+          ? toStoredPhone(values.phone, values.phoneCountry)
+          : null,
+        email: values.email.trim(),
         user_authority: values.user_authority,
       };
-  
+
       try {
-        await API.updateUser(selectedDev.id, formattedValues);
-  
-        toast.success("User information updated", {
-          position: "top-right",
-          autoClose: 5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-        });
-  
+        const response = await API.updateUser(selectedDev.id, changes);
+
+        if (!response.ok) {
+          const { msg } = await response.json().catch(() => ({}));
+          toast.error(msg || "Couldn't save the changes", TOAST_OPTIONS);
+          return;
+        }
+
+        toast.success(
+          `Saved ${changes.first_name} ${changes.last_name}'s details`,
+          TOAST_OPTIONS
+        );
+
+        // Show the saved details, as the API stored them.
         const organization = await API.getUsers();
         setAllDevs(organization);
-        setSelectedDev(selectedDev);
+        setSelectedDev(
+          organization.find((user) => user.id === selectedDev.id) || NO_USER
+        );
       } catch (err) {
-        console.log(err);
+        toast.error("Couldn't reach the server", TOAST_OPTIONS);
       }
     };
     return (
       <>
-        <Header />
+        <Header
+          title="Administration"
+          subtitle="Edit users' details and roles, or remove users."
+        />
         {/* Page content */}
         <Container className="mt--7" fluid>
           <Row>
             <Col md="6" className="mb-4">
               <Card className="shadow">
-                <CardHeader className="mb-2">Organization</CardHeader>
-                <ListGroup className="m-4">
-                  {allDevs.map((dev, key) => {
+                <CardHeader>
+                  <h3 className="mb-0">People</h3>
+                </CardHeader>
+                {/* Buttons, so people can be picked with the keyboard too */}
+                <ListGroup tag="div" className="m-4">
+                  {allDevs.map((dev) => {
                     return (
                       <ListGroupItem
-                        className="listItem"
-                        as="li"
-                        key={key}
-                        id={dev.id}
+                        tag="button"
+                        type="button"
+                        action
+                        className="d-flex justify-content-between align-items-center"
+                        key={dev.id}
                         onClick={() => {
                           setSelectedDev(dev);
                         }}
                         active={dev.id === selectedDev.id}
                       >
-                        {dev.first_name} {dev.last_name}
+                        <span>
+                          {dev.first_name} {dev.last_name}
+                        </span>
+                        <small
+                          className="text-capitalize"
+                          style={{ opacity: 0.7 }}
+                        >
+                          {dev.user_authority}
+                        </small>
                       </ListGroupItem>
                     );
                   })}
@@ -170,7 +215,9 @@ const Administration = () => {
             </Col>
             <Col md="6">
               <Card className="shadow">
-                <CardHeader className="mb-2">Edit User Information</CardHeader>
+                <CardHeader>
+                  <h3 className="mb-0">Details</h3>
+                </CardHeader>
                 {selectedDev.id ? (
                   <div>
                     <Row className="m-4 ">
@@ -183,7 +230,7 @@ const Administration = () => {
   
                     <Row className="m-4 ">
                       <Col md="12" className="mb-0">
-                        <Form>
+                        <Form onSubmit={handleSubmit}>
                           <Row>
                             <Col md="6" className="m-0">
                               <FormGroup>
@@ -214,48 +261,6 @@ const Administration = () => {
                               </FormGroup>
                             </Col>
                           </Row>
-                          <Row>
-                            <Col md="6">
-                              <FormGroup>
-                                <Label for="phone" className="text-muted">
-                                  Phone
-                                </Label>
-                                <Input
-                                  type="phone"
-                                  name="phone"
-                                  id="phone"
-                                  value={asYouType.input(
-                                    parseDigits(values.phone).substring(0, 11)
-                                  )}
-                                  onChange={handleChange}
-                                />
-                              </FormGroup>
-                            </Col>
-                            <Col md="6">
-                              <FormGroup>
-                                <Label
-                                  for="user_authority"
-                                  className="text-muted"
-                                >
-                                  Authorization Level
-                                </Label>
-                                <Input
-                                  type="select"
-                                  name="user_authority"
-                                  id="user_authority"
-                                  value={values.user_authority}
-                                  onChange={handleChange}
-                                >
-                                  <option value="admin">Admin</option>
-                                  <option value="project manager">
-                                    Project Manager
-                                  </option>
-                                  <option value="developer">Developer</option>
-                                </Input>
-                              </FormGroup>
-                            </Col>
-                          </Row>
-  
                           <FormGroup>
                             <Label for="email" className="text-muted">
                               Email
@@ -268,37 +273,68 @@ const Administration = () => {
                               onChange={handleChange}
                             />
                           </FormGroup>
-                          <Row>
-                            <Col md="6">
-                              <Button
-                                color="success"
-                                type="submit"
-                                onClick={handleSubmit}
-                              >
-                                Submit
-                              </Button>
-                            </Col>
-                            <Col md="6" className="text-right">
-                              <Button
-                                color="danger"
-                                type="button"
-                                onClick={removeUser}
-                                size="sm"
-                              >
-                                Remove User
-                              </Button>
-                            </Col>
-                          </Row>
+
+                          {/* Full width: beside another field, the country
+                              picker left too little room for the number. */}
+                          <FormGroup>
+                            <Label for="phone" className="text-muted">
+                              Phone
+                            </Label>
+                            <PhoneField
+                              id="phone"
+                              name="phone"
+                              autoComplete="off"
+                              country={values.phoneCountry}
+                              number={values.phone || ""}
+                              onChange={({ country, number }) =>
+                                setValues((current) => ({
+                                  ...current,
+                                  phoneCountry: country,
+                                  phone: number,
+                                }))
+                              }
+                            />
+                          </FormGroup>
+
+                          <FormGroup>
+                            <Label for="user_authority" className="text-muted">
+                              Role
+                            </Label>
+                            <Input
+                              type="select"
+                              name="user_authority"
+                              id="user_authority"
+                              value={values.user_authority}
+                              onChange={handleChange}
+                            >
+                              <option value="admin">Admin</option>
+                              <option value="project manager">
+                                Project Manager
+                              </option>
+                              <option value="developer">Developer</option>
+                            </Input>
+                          </FormGroup>
+                          <div className="d-flex justify-content-between align-items-center">
+                            <Button color="success" type="submit">
+                              Save changes
+                            </Button>
+                            <Button
+                              color="danger"
+                              type="button"
+                              onClick={removeUser}
+                              size="sm"
+                            >
+                              Remove user
+                            </Button>
+                          </div>
                         </Form>
                       </Col>
                     </Row>
                   </div>
                 ) : (
-                  <div>
-                    <Row className="m-4 ">
-                      <h4>No Dev Selected</h4>
-                    </Row>
-                  </div>
+                  <EmptyState icon="ni ni-circle-08">
+                    Select someone on the left to edit their details or role.
+                  </EmptyState>
                 )}
               </Card>
             </Col>
