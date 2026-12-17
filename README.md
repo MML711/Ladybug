@@ -36,7 +36,7 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 - **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team. Each ticket shows who opened it and when ("2 days ago", with the exact date on hover).
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
 - **Dashboard**: the projects you're on (admins see every project) with how many tickets each has open, plus charts of your own tickets by type, priority and status, with a count for each.
-- **My tickets**: every ticket you have opened, across your projects, with how long each has been outstanding.
+- **My tickets**: every ticket you have opened, across your projects, with its status, its priority and when you opened it.
 - **Profile**: change your name and phone number, change your password, and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage; until then, your initials are shown). Changing your password signs you out everywhere else.
 - **Administration**: admins can edit any user's details and role, and remove users.
 
@@ -73,7 +73,7 @@ The API checks these rules on every request, reading the user's role and the pro
 | Layer    | Technologies |
 | -------- | ------------ |
 | Frontend | React 18, React Router 6, Reactstrap (Bootstrap 4), Google Charts, Firebase Storage |
-| Backend  | Node.js, Express 4, node-postgres (`pg`), JSON Web Tokens (`jsonwebtoken`), bcryptjs |
+| Backend  | Node.js, Express 4, node-postgres (`pg`), JSON Web Tokens (`jsonwebtoken`), bcryptjs, express-rate-limit |
 | Database | PostgreSQL |
 
 ## How it works
@@ -84,15 +84,18 @@ The React app in `CLIENT/` is a single-page app that calls the REST API in `API/
 Ladybug/
 ├── API/                    Express REST API
 │   ├── index.js            Server entry point: middleware, CORS, routes
-│   ├── connect.js          PostgreSQL connection pool
+│   ├── connect.js          PostgreSQL connection pool, and transactions
+│   ├── http.js             Error responses and id checks
 │   ├── roles.js            The roles, and which of them manage projects
 │   ├── accounts.js         Rules for names, phone numbers and passwords, and login tokens
+│   ├── ticket-fields.js    A ticket's types, priorities and statuses
 │   ├── routes/             URL → controller mapping, one file per resource
 │   ├── controllers/        Request handlers and SQL queries
-│   ├── middleware/         Login (JWT), role and project-team checks
+│   ├── middleware/         Login (JWT), role and project-team checks, rate limits
 │   └── db/
 │       ├── schema.sql      Database tables
-│       └── setup.js        Creates the database and applies the schema
+│       ├── setup.js        Creates the database and applies the schema
+│       └── seed.js         Demo data
 └── CLIENT/                 React app (Create React App)
     └── src/
         ├── views/          Pages: dashboard, project, tickets, profile, administration, login, register
@@ -191,7 +194,7 @@ Every new account starts as a developer. To reach the Administration page:
    UPDATE users SET user_authority = 'admin' WHERE email = 'you@example.com';
    ```
 
-3. Log out and log back in.
+3. Reload the page. The app asks the API for your role each time it loads.
 
 From then on you can change other users' roles from the Administration page.
 
@@ -335,7 +338,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 
 The API and the frontend deploy separately:
 
-- **Database:** create a hosted PostgreSQL database and run `API/db/schema.sql` against it once.
+- **Database:** create a hosted PostgreSQL database and apply `API/db/schema.sql` to it, for example with `psql "$DATABASE_URL" -f API/db/schema.sql`. Apply it again after updating Ladybug; it's safe to re-run.
 - **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` (the deployed frontend's address) and, behind the host's proxy, `TRUST_PROXY=1`. Start it with `npm start`, which runs it once; `npm run dev` restarts on file changes and is only for development.
 - **Frontend:** set `REACT_APP_SERVER_URL` to the deployed API's address *before* running `npm run build`, because Create React App bakes it into the bundle. Then serve `CLIENT/build/` from any static host.
 
