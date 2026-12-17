@@ -62,7 +62,7 @@ Each project has a team, and only its team can see it. Admins see every project.
 | Edit and delete projects, add and remove team members | Every project | Projects they're on | |
 | See everyone's details and change roles (Administration page) | ✓ | | |
 
-Only a comment's author can edit it, and only people on a project's team can be assigned to its tickets.
+Only a comment's author can edit it, and only people on a project's team can be assigned to its tickets. Everyone edits their own name, phone, photo and password on their profile; email and role are changed on the Administration page, admins' own included. There is always at least one admin: the last one can't be given another role or removed.
 
 The API checks these rules on every request, reading the user's role and the project's team from the database. With each project, ticket and comment it sends what the signed-in user may do with it (`can_manage`, `can_edit`, `can_delete`), and the interface uses that to hide the buttons you can't use. That is only for convenience: the API refuses the request either way, and changing the role stored in the browser gets you nothing.
 
@@ -294,8 +294,8 @@ In the table, **its team** means the project's team and admins, and **the projec
 | PUT    | `/users/me` | Change your name and phone number (your email and role are left alone) |
 | PUT    | `/users/me/photo` | Change your profile photo (only a Firebase Storage link is accepted) |
 | PUT    | `/users/me/password` | Change your password, given the current one. Answers with a new token; your other tokens stop working. |
-| PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
-| DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
+| PUT    | `/users/:id` | **Admin only.** Update a user's details and role (not the last admin's role) |
+| DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments (not the last admin) |
 | GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` and `open_tickets` (tickets not yet resolved) |
 | POST   | `/projects` | **Admins and project managers.** Create a project, with an optional `team` (a list of user ids). A project manager is added to its team. |
 | GET    | `/projects/:id` | **Its team.** Get one project, with `can_manage` |
