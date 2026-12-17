@@ -332,7 +332,7 @@ The API and the frontend deploy separately:
 
 ## Credits
 
-The user interface is built on [Argon Dashboard React](https://github.com/creativetimofficial/argon-dashboard-react) by Creative Tim, used under the MIT License (see [`CLIENT/LICENSE`](CLIENT/LICENSE)).
+The user interface is built on [Argon Dashboard React](https://github.com/creativetimofficial/argon-dashboard-react) by Creative Tim, used under the MIT License (see [`CLIENT/LICENSE`](CLIENT/LICENSE)). Files that are still mostly the template's code, such as the sidebar, navbar, footer, page layout and theme styles, keep its copyright header.
 
 ## Author
 
