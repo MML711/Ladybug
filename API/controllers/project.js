@@ -1,4 +1,6 @@
-import pool from "../connect.js";
+import pool, { transaction } from "../connect.js";
+import { HttpError, sendError, toIdList } from "../http.js";
+import { setTeam } from "./user-project.js";
 
 export const getAll = async (req, res) => {
   try {
@@ -30,19 +32,37 @@ export const getProject = async (req, res) => {
   }
 };
 
+// What's wrong with a project's name, description and team, if anything.
+// `team` is optional when editing; when given, it is a list of user ids.
+function projectProblem({ name, description }, team, teamIds) {
+  if (typeof name !== "string" || !name.trim()) return "A project name is required";
+  if (name.trim().length > 255) return "The project name can be at most 255 characters";
+  if (description != null && typeof description !== "string") {
+    return "The description must be text";
+  }
+  if (team !== undefined && !teamIds) return "The team must be a list of user ids";
+}
+
+// Creates a project and its team (`team`, a list of user ids) together.
 export const createProject = async (req, res) => {
-  const { name, description } = req.body;
+  const { name, description = "", team = [] } = req.body;
+  const teamIds = toIdList(team);
+  const problem = projectProblem(req.body, team, teamIds);
+  if (problem) return res.status(400).json({ msg: problem });
 
   try {
-    const { rows } = await pool.query(
-      "INSERT INTO projects (name, description) VALUES ($1, $2) RETURNING id",
-      [name, description]
-    );
+    const project = await transaction(async (client) => {
+      const { rows } = await client.query(
+        "INSERT INTO projects (name, description) VALUES ($1, $2) RETURNING id",
+        [name.trim(), description]
+      );
+      await setTeam(client, rows[0].id, teamIds);
+      return rows[0];
+    });
 
-    res.status(201).json(rows[0]);
+    res.status(201).json(project);
   } catch (err) {
-    console.error("Failed to create project:", err);
-    res.status(500).json({ msg: "Unable to create the project" });
+    sendError(res, err, "Failed to create project", "Unable to create the project");
   }
 };
 
@@ -97,23 +117,26 @@ export const deleteProject = async (req, res) => {
   }
 };
 
+// Edits a project and, if `team` is given, replaces its team, together.
 export const updateProject = async (req, res) => {
   const { id } = req.params;
-  const { name, description } = req.body;
+  const { name, description = "", team } = req.body;
+  const teamIds = team === undefined ? undefined : toIdList(team);
+  const problem = projectProblem(req.body, team, teamIds);
+  if (problem) return res.status(400).json({ msg: problem });
 
   try {
-    const { rowCount } = await pool.query(
-      "UPDATE projects SET (name, description) = ($1, $2) WHERE id = $3",
-      [name, description, id]
-    );
+    await transaction(async (client) => {
+      const { rowCount } = await client.query(
+        "UPDATE projects SET (name, description) = ($1, $2) WHERE id = $3",
+        [name.trim(), description, id]
+      );
+      if (rowCount === 0) throw new HttpError(404, "Project not found");
+      if (teamIds) await setTeam(client, id, teamIds);
+    });
 
-    if (rowCount === 0) {
-      return res.status(404).json({ msg: "Project not found" });
-    }
-
-    res.json(`Project: ${name} updated successfully`);
+    res.json({ msg: `Project ${name.trim()} updated` });
   } catch (err) {
-    console.error(`Failed to update project ${id}:`, err);
-    res.status(500).json({ msg: "Unable to update the project" });
+    sendError(res, err, `Failed to update project ${id}`, "Unable to update the project");
   }
 };

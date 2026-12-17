@@ -48,12 +48,13 @@ const API = {
   register: (userData) =>
     request("/auth/register", { method: "POST", body: userData, signedIn: false }),
 
-  // Projects
+  // Projects. Creating or editing one saves its team too: projectData is
+  // { name, description, team }, team being a list of user ids.
   getProjects: () => request("/projects").then(json),
   getProject: (id, abortController) =>
     request(`/projects/${id}`, { signal: abortController?.signal }).then(jsonOrThrow),
   createProject: (projectData) =>
-    request("/projects", { method: "POST", body: projectData }).then(json),
+    request("/projects", { method: "POST", body: projectData }),
   updateProject: (projectId, projectData) =>
     request(`/projects/${projectId}`, { method: "PUT", body: projectData }),
   deleteProject: (projectId) => request(`/projects/${projectId}`, { method: "DELETE" }),
@@ -67,8 +68,6 @@ const API = {
     request(`/userProjects/${projectId}`, { method: "POST", body: userId }),
   removeTeamMember: (projectId, userId) =>
     request(`/userProjects/${projectId}/${userId}`, { method: "DELETE" }),
-  removeAllTeamMembers: (projectId) =>
-    request(`/userProjects/${projectId}`, { method: "DELETE" }),
 
   // Tickets
   getUserTickets: (abortController) =>
