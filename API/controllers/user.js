@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
-import pool from "../connect.js";
+import pool, { transaction } from "../connect.js";
 
 import { ROLES } from "../roles.js";
-import { isId } from "../http.js";
+import { HttpError, isId, sendError } from "../http.js";
 import {
   detailsProblem,
   isEmail,
@@ -152,6 +152,26 @@ export const updateMyPhoto = async (req, res) => {
   }
 };
 
+// Ladybug always keeps at least one admin; otherwise nobody could manage
+// users and roles any more. Stops the last admin from being given another
+// role (newRole) or deleted (no newRole). It locks every admin's row first,
+// so if two admins demote each other at the same moment, the second waits
+// for the first and then sees one admin fewer. Runs inside a transaction.
+const keepAnAdmin = async (client, userId, newRole) => {
+  const { rows: admins } = await client.query(
+    "SELECT id FROM users WHERE user_authority = 'admin' FOR UPDATE"
+  );
+  const losesAdmin =
+    newRole !== "admin" && admins.some((admin) => admin.id === Number(userId));
+
+  if (losesAdmin && admins.length === 1) {
+    throw new HttpError(
+      409,
+      "Ladybug needs at least one admin. Make someone else an admin first."
+    );
+  }
+};
+
 // Admin only (see routes/user.js).
 export const updateUser = async (req, res) => {
   const { id } = req.params;
@@ -174,24 +194,24 @@ export const updateUser = async (req, res) => {
   }
 
   try {
-    const { rowCount } = await pool.query(
-      "UPDATE users SET (first_name, last_name, phone, email, user_authority) = ($1, $2, $3, $4, $5) WHERE id = $6",
-      [first_name.trim(), last_name.trim(), phone || null, email.trim(), user_authority, id]
-    );
+    await transaction(async (client) => {
+      await keepAnAdmin(client, id, user_authority);
 
-    if (rowCount === 0) {
-      return res.status(404).json({ msg: "User not found" });
-    }
+      const { rowCount } = await client.query(
+        "UPDATE users SET (first_name, last_name, phone, email, user_authority) = ($1, $2, $3, $4, $5) WHERE id = $6",
+        [first_name.trim(), last_name.trim(), phone || null, email.trim(), user_authority, id]
+      );
+      if (rowCount === 0) throw new HttpError(404, "User not found");
+    });
 
-    res.json(`${first_name.trim()} ${last_name.trim()} profile: updated successfully`);
+    res.json({ msg: `Saved ${first_name.trim()} ${last_name.trim()}'s details` });
   } catch (err) {
     if (err.code === "23505") {
       return res
         .status(409)
         .json({ msg: "Another account already uses that email" });
     }
-    console.error(`Failed to update user ${id}:`, err);
-    res.status(500).json({ msg: "Unable to update the user" });
+    sendError(res, err, `Failed to update user ${id}`, "Unable to update the user");
   }
 };
 
@@ -204,13 +224,12 @@ export const deleteUser = async (req, res) => {
   }
 
   try {
-    const { rowCount } = await pool.query("DELETE FROM users WHERE id = $1", [
-      id,
-    ]);
+    await transaction(async (client) => {
+      await keepAnAdmin(client, id, null);
 
-    if (rowCount === 0) {
-      return res.status(404).json({ msg: "User not found" });
-    }
+      const { rowCount } = await client.query("DELETE FROM users WHERE id = $1", [id]);
+      if (rowCount === 0) throw new HttpError(404, "User not found");
+    });
 
     res.json({ msg: `User ${id} deleted` });
   } catch (err) {
@@ -220,7 +239,6 @@ export const deleteUser = async (req, res) => {
         msg: "This user has opened tickets or written comments, so they can't be deleted.",
       });
     }
-    console.error(`Failed to delete user ${id}:`, err);
-    res.status(500).json({ msg: "Unable to delete the user" });
+    sendError(res, err, `Failed to delete user ${id}`, "Unable to delete the user");
   }
 };
