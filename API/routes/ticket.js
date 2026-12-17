@@ -8,23 +8,26 @@ import {
   updateTicket,
 } from "../controllers/ticket.js";
 import { authorization } from "../middleware/authorization.js";
+import { projectMember } from "../middleware/projectAccess.js";
 
 const router = express.Router();
 
-// Matches route with "/api/tickets/"
+// Only the project's team (and admins) can reach its tickets.
+
+// Matches route with "/api/tickets/": your own tickets
 router.route("/").get(authorization, getUserTickets);
 
 // Matches route with "/api/tickets/:projectId"
 router
   .route("/:projectId")
-  .post(authorization, createTicket)
-  .get(authorization, getProjectTickets);
+  .post(authorization, projectMember, createTicket)
+  .get(authorization, projectMember, getProjectTickets);
 
 // Matches route with "/api/tickets/:projectId/:ticketId"
 router
   .route("/:projectId/:ticketId")
-  .get(authorization, getTicket)
-  .put(authorization, updateTicket)
-  .delete(authorization, deleteTicket);
+  .get(authorization, projectMember, getTicket)
+  .put(authorization, projectMember, updateTicket)
+  .delete(authorization, projectMember, deleteTicket);
 
 export default router;

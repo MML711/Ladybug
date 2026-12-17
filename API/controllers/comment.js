@@ -1,15 +1,23 @@
 import pool from "../connect.js";
 import { MANAGER_ROLES } from "../roles.js";
+import { isId } from "../http.js";
+
+// A comment is text with something in it.
+const isComment = (comment) => typeof comment === "string" && comment.trim() !== "";
 
 export const createComment = async (req, res) => {
   const { ticketId } = req.params;
   const { comment } = req.body;
   const authorId = req.user;
 
+  if (!isComment(comment)) {
+    return res.status(400).json({ msg: "A comment can't be empty" });
+  }
+
   try {
     await pool.query(
       "INSERT INTO comments (author_id, ticket_id, comment) VALUES ($1, $2, $3)",
-      [authorId, ticketId, comment]
+      [authorId, ticketId, comment.trim()]
     );
 
     res.status(201).json({ msg: `Comment on ticket ${ticketId} created` });
@@ -35,21 +43,31 @@ export const getTicketComments = async (req, res) => {
   }
 };
 
-// Only the comment's author can edit it.
+// Only the comment's author can edit it. The comment must be on the ticket
+// in the URL.
 export const updateComment = async (req, res) => {
-  const { commentId } = req.params;
+  const { ticketId, commentId } = req.params;
   const { comment } = req.body;
+
+  if (!isComment(comment)) {
+    return res.status(400).json({ msg: "A comment can't be empty" });
+  }
+  if (!isId(commentId)) return res.status(404).json({ msg: "Comment not found" });
 
   try {
     const { rowCount } = await pool.query(
-      "UPDATE comments SET comment = $1 WHERE id = $2 AND author_id = $3",
-      [comment, commentId, req.user]
+      "UPDATE comments SET comment = $1 WHERE id = $2 AND ticket_id = $3 AND author_id = $4",
+      [comment.trim(), commentId, ticketId, req.user]
     );
 
     if (rowCount === 0) {
-      return res
-        .status(403)
-        .json({ msg: "You can only edit your own comments" });
+      const found = await pool.query(
+        "SELECT 1 FROM comments WHERE id = $1 AND ticket_id = $2",
+        [commentId, ticketId]
+      );
+      return found.rowCount === 0
+        ? res.status(404).json({ msg: "Comment not found" })
+        : res.status(403).json({ msg: "You can only edit your own comments" });
     }
 
     res.status(201).json({ msg: `Comment ${commentId} updated successfully` });
@@ -61,21 +79,24 @@ export const updateComment = async (req, res) => {
 
 // The comment's author, an admin or a project manager can delete it.
 export const deleteComment = async (req, res) => {
-  const { commentId } = req.params;
+  const { ticketId, commentId } = req.params;
+
+  if (!isId(commentId)) return res.status(404).json({ msg: "Comment not found" });
 
   try {
     const { rowCount } = await pool.query(
       `DELETE FROM comments
-       WHERE id = $1
+       WHERE id = $1 AND ticket_id = $4
          AND (author_id = $2
               OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = ANY($3)))`,
-      [commentId, req.user, MANAGER_ROLES]
+      [commentId, req.user, MANAGER_ROLES, ticketId]
     );
 
     if (rowCount === 0) {
-      const found = await pool.query("SELECT 1 FROM comments WHERE id = $1", [
-        commentId,
-      ]);
+      const found = await pool.query(
+        "SELECT 1 FROM comments WHERE id = $1 AND ticket_id = $2",
+        [commentId, ticketId]
+      );
       return found.rowCount === 0
         ? res.status(404).json({ msg: "Comment not found" })
         : res.status(403).json({ msg: "You can only delete your own comments" });

@@ -7,10 +7,12 @@ import {
   updateProject,
 } from "../controllers/project.js";
 import { authorization, managersOnly } from "../middleware/authorization.js";
+import { projectMember } from "../middleware/projectAccess.js";
 
 const router = express.Router();
 
-// Everyone can see projects; only admins and project managers can change them.
+// You see the projects whose team you're on (admins see all); only admins
+// and project managers can change them.
 
 // Matches route with "/api/projects/"
 router
@@ -21,7 +23,7 @@ router
 // Matches route with "/api/projects/:id"
 router
   .route("/:id")
-  .get(authorization, getProject)
+  .get(authorization, projectMember, getProject)
   .put(authorization, managersOnly, updateProject)
   .delete(authorization, managersOnly, deleteProject);
 

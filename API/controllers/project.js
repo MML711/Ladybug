@@ -1,10 +1,15 @@
 import pool, { transaction } from "../connect.js";
 import { HttpError, sendError, toIdList } from "../http.js";
 import { setTeam } from "./user-project.js";
+import { visibleTo } from "../middleware/projectAccess.js";
 
+// The projects whose team you're on. Admins see every project.
 export const getAll = async (req, res) => {
   try {
-    const { rows } = await pool.query("SELECT * FROM projects ORDER BY id");
+    const { rows } = await pool.query(
+      `SELECT * FROM projects WHERE ${visibleTo("projects.id")} ORDER BY id`,
+      [req.user, req.role]
+    );
 
     res.json(rows);
   } catch (err) {

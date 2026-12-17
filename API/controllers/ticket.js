@@ -2,6 +2,7 @@ import pool, { transaction } from "../connect.js";
 import { MANAGER_ROLES } from "../roles.js";
 import { HttpError, sendError, toIdList } from "../http.js";
 import { ticketProblem } from "../ticket-fields.js";
+import { visibleTo } from "../middleware/projectAccess.js";
 
 // Checks a ticket sent by the app, and its assignees (`assignees`, a list of
 // user ids, optional). Returns the problem to send back, if any.
@@ -67,14 +68,14 @@ export const getProjectTickets = async (req, res) => {
   }
 };
 
-// Tickets opened by the signed-in user, across all projects.
+// Tickets opened by the signed-in user, in the projects they can still see.
 export const getUserTickets = async (req, res) => {
   const userId = req.user;
 
   try {
     const { rows } = await pool.query(
-      "SELECT tickets.id, tickets.title, tickets.description, tickets.priority, tickets.status, tickets.type, tickets.time_estimate, tickets.created_at, projects.id AS project_id, projects.name AS project_name FROM tickets JOIN projects ON tickets.project_id = projects.id WHERE tickets.author_id = $1 ORDER BY tickets.created_at DESC, tickets.id DESC",
-      [userId]
+      `SELECT tickets.id, tickets.title, tickets.description, tickets.priority, tickets.status, tickets.type, tickets.time_estimate, tickets.created_at, projects.id AS project_id, projects.name AS project_name FROM tickets JOIN projects ON tickets.project_id = projects.id WHERE tickets.author_id = $1 AND ${visibleTo("tickets.project_id")} ORDER BY tickets.created_at DESC, tickets.id DESC`,
+      [userId, req.role]
     );
 
     res.json(rows);
