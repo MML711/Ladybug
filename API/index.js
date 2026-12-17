@@ -30,7 +30,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(
   cors({
     origin: CLIENT_URL || false,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    methods: ["GET", "POST", "PUT", "DELETE"],
     // The app sends JSON, and its login token in a "token" header.
     allowedHeaders: ["Content-Type", "token"],
   })
