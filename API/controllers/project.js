@@ -9,11 +9,17 @@ import { visibleTo } from "../middleware/projectAccess.js";
 const CAN_MANAGE = `($2 = 'admin' OR ($2 = 'project manager' AND EXISTS (
   SELECT 1 FROM user_projects WHERE user_projects.project_id = projects.id AND user_projects.user_id = $1)))`;
 
-// The projects whose team you're on. Admins see every project.
+// How many of a project's tickets are still open: any status but "resolved"
+// (the statuses are in ticket-fields.js).
+const OPEN_TICKETS = `(SELECT count(*)::int FROM tickets
+  WHERE tickets.project_id = projects.id AND tickets.status <> 'resolved')`;
+
+// The projects whose team you're on, with how many tickets each has open.
+// Admins see every project.
 export const getAll = async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT projects.*, ${CAN_MANAGE} AS can_manage FROM projects
+      `SELECT projects.*, ${CAN_MANAGE} AS can_manage, ${OPEN_TICKETS} AS open_tickets FROM projects
        WHERE ${visibleTo("projects.id")} ORDER BY id`,
       [req.user, req.role]
     );
