@@ -5,6 +5,7 @@ import Header from "components/Headers/Header.js";
 import ProjectsTable from "../components/Tables/ProjectsTable";
 import TicketsPieChart from "components/Charts/TicketsPieChart";
 import API from "../utils/API";
+import { getRole } from "../utils/currentUser";
 
 const Index = (props) => {
   // null until loaded, so the charts can tell "loading" from "no tickets".
@@ -38,7 +39,11 @@ const Index = (props) => {
     <>
       <Header
         title="Dashboard"
-        subtitle="Every project, and your tickets by type, priority and status."
+        subtitle={
+          getRole() === "admin"
+            ? "Every project, and your tickets by type, priority and status."
+            : "The projects you're on, and your tickets by type, priority and status."
+        }
       />
       {/* Page content */}
       <Container className="mt--7 h-100" fluid>

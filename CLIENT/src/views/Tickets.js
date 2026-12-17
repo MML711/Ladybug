@@ -64,7 +64,7 @@ const Tickets = (props) => {
     <>
       <Header
         title="My tickets"
-        subtitle="Every ticket you've opened, across all projects."
+        subtitle="Every ticket you've opened, across your projects."
       />
       {/* Page content */}
       <Container className="mt--7" fluid>
