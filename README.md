@@ -105,7 +105,7 @@ Ladybug/
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18 or later, which includes npm
+- [Node.js](https://nodejs.org/) 22 or later, which includes npm
 - [PostgreSQL](https://www.postgresql.org/download/) 12 or later, running locally
 
 ### 1. Clone the repository
@@ -321,7 +321,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 
 | Folder    | Command            | What it does |
 | --------- | ------------------ | ------------ |
-| `API/`    | `npm run dev`      | Runs the API with nodemon, restarting on file changes |
+| `API/`    | `npm run dev`      | Runs the API in Node's watch mode, restarting when a file changes |
 | `API/`    | `npm start`        | Runs the API with Node, as a host does |
 | `API/`    | `npm run db:setup` | Creates the database if needed and applies `db/schema.sql` |
 | `API/`    | `npm run db:seed`  | Adds demo data, or resets it. Add `-- --remove` to remove it |
@@ -333,7 +333,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 The API and the frontend deploy separately:
 
 - **Database:** create a hosted PostgreSQL database and run `API/db/schema.sql` against it once.
-- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL` (the deployed frontend's address). Start it with `npm start`, which uses plain Node; nodemon is only for development.
+- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL` (the deployed frontend's address). Start it with `npm start`, which runs it once; `npm run dev` restarts on file changes and is only for development.
 - **Frontend:** set `REACT_APP_SERVER_URL` to the deployed API's address *before* running `npm run build`, because Create React App bakes it into the bundle. Then serve `CLIENT/build/` from any static host.
 
 ## Credits
