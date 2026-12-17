@@ -7,6 +7,12 @@ export function clearSession() {
   SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
+// The role that decides which menus and buttons to show, as the API last
+// said. The API checks the real role on every request.
+export function rememberRole(role) {
+  localStorage.setItem("auth", role);
+}
+
 // Swaps in a new login token, as after a password change. The expiry timer
 // in App.js reads the new token's expiry when it next fires.
 export function renewToken(token) {

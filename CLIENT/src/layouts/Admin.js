@@ -28,11 +28,32 @@ import AdminSidebar from "components/Sidebar/AdminSidebar.js";
 
 import routes from "routes.js";
 import { getRole } from "utils/currentUser";
+import { rememberRole } from "utils/session";
+import { AuthContext } from "context/AuthContext";
+import API from "utils/API";
 
 // The shell for every signed-in page, whatever the user's role.
 const Admin = (props) => {
   const mainContent = React.useRef(null);
   const location = useLocation();
+  const { setValues: setNavbarUser } = React.useContext(AuthContext);
+
+  // Once per visit (and straight after signing in): your name, photo and
+  // role as the API has them now, since an admin may have changed them. If
+  // your role changed, the page reloads so the menus and buttons match it.
+  React.useEffect(() => {
+    const abortController = new AbortController();
+    API.getMe(abortController)
+      .then((me) => {
+        setNavbarUser(me.first_name, me.last_name, me.profile_picture);
+        if (me.user_authority !== getRole()) {
+          rememberRole(me.user_authority);
+          window.location.reload();
+        }
+      })
+      .catch(() => {}); // the page's own requests report any problem
+    return () => abortController.abort();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
     document.documentElement.scrollTop = 0;

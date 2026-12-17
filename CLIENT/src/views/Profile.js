@@ -20,6 +20,7 @@ import Header from "components/Headers/Header.js";
 import Avatar from "components/Avatar";
 import EmptyState from "components/EmptyState";
 import { useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AuthContext } from "context/AuthContext";
 import API from "utils/API";
 import { renewToken } from "utils/session";
@@ -363,8 +364,18 @@ const Profile = () => {
                       </FormGroup>
                     </Col>
                   </Row>
+                  {/* Email and role are changed in one place, Administration,
+                      for everyone: admins change their own there too. */}
                   <p className="text-muted text-sm mb-0">
-                    Only an admin can change your email or role.
+                    {profile.user_authority === "admin" ? (
+                      <>
+                        As an admin, you change these on the{" "}
+                        <Link to="/administration">Administration</Link> page,
+                        like anyone else's.
+                      </>
+                    ) : (
+                      "Only an admin can change your email or role."
+                    )}
                   </p>
                 </div>
               </CardBody>
