@@ -353,3 +353,5 @@ Ladybug is released under the [MIT License](LICENSE). The Argon Dashboard React 
 ## Author
 
 [@MML711](https://github.com/MML711)
+
+Built in 2023; in 2026 I reworked its security, reliability and documentation with the help of Claude Code.
