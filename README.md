@@ -31,9 +31,9 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 - **Accounts**: sign up and log in. Passwords are hashed with bcrypt, and the API issues a JSON Web Token (JWT) on login. Every endpoint except sign-up and login requires that token.
 - **Roles**: every user is an admin, a project manager or a developer, and new accounts are always developers. See [Roles and permissions](#roles-and-permissions).
 - **Projects**: admins and project managers create projects and pick each project's team. Only a project's team (and admins) can open it.
-- **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team.
+- **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team. Each ticket shows who opened it and when ("2 days ago", with the exact date on hover).
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
-- **Dashboard**: the projects you're on (admins see every project), plus charts of your own tickets by type, priority and status, with a count for each.
+- **Dashboard**: the projects you're on (admins see every project) with how many tickets each has open, plus charts of your own tickets by type, priority and status, with a count for each.
 - **My tickets**: every ticket you have opened, across your projects, with how long each has been outstanding.
 - **Profile**: change your name and phone number, change your password, and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage; until then, your initials are shown). Changing your password signs you out everywhere else.
 - **Administration**: admins can edit any user's details and role, and remove users.
@@ -296,7 +296,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 | PUT    | `/users/me/password` | Change your password, given the current one. Answers with a new token; your other tokens stop working. |
 | PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
 | DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
-| GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` |
+| GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` and `open_tickets` (tickets not yet resolved) |
 | POST   | `/projects` | **Admins and project managers.** Create a project, with an optional `team` (a list of user ids). A project manager is added to its team. |
 | GET    | `/projects/:id` | **Its team.** Get one project, with `can_manage` |
 | PUT    | `/projects/:id` | **The project's managers.** Update a project's name and description, and its team if `team` is sent |
