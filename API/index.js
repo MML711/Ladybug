@@ -6,6 +6,14 @@ import routes from "./routes/index.js";
 
 const app = express();
 const PORT = process.env.PORT || 4001;
+
+// Behind a hosting provider's proxy, set TRUST_PROXY to the number of
+// proxies (usually 1) so Express reads each visitor's address from the
+// X-Forwarded-For header; the sign-in limits count failures per address.
+// Unset, Express trusts no proxy, so a visitor can't fake that header.
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
 const CLIENT_URL = process.env.CLIENT_URL;
 
 if (!CLIENT_URL) {

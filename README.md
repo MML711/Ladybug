@@ -28,7 +28,7 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 
 ## Features
 
-- **Accounts**: sign up and log in. Passwords are hashed with bcrypt, and the API issues a JSON Web Token (JWT) on login. Every endpoint except sign-up and login requires that token.
+- **Accounts**: sign up and log in. Passwords are hashed with bcrypt, and the API issues a JSON Web Token (JWT) on login. Every endpoint except sign-up and login requires that token. Failed sign-ins and wrong current passwords are rate-limited, so passwords can't be guessed by brute force.
 - **Roles**: every user is an admin, a project manager or a developer, and new accounts are always developers. See [Roles and permissions](#roles-and-permissions).
 - **Projects**: admins and project managers create projects and pick each project's team. Only a project's team (and admins) can open it.
 - **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team. Each ticket shows who opened it and when ("2 days ago", with the exact date on hover).
@@ -209,6 +209,7 @@ From then on you can change other users' roles from the Administration page.
 | `PG_DATABASE`  | `ladybug`               | Database name. `npm run db:setup` creates it if it doesn't exist. |
 | `NODE_ENV`     | `production`            | Production only: makes the API use `DATABASE_URL` instead of the `PG_*` values |
 | `DATABASE_URL` | `postgres://…`          | Production only: hosted database connection string (connected over SSL) |
+| `TRUST_PROXY`  | `1`                     | Production only, behind a hosting proxy: how many proxies are in front of the API, so the sign-in limits see each visitor's address. Leave unset otherwise. |
 
 **`CLIENT/.env`**
 
@@ -288,12 +289,12 @@ In the table, **its team** means the project's team and admins, and **the projec
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
 | POST   | `/auth/register` | Create an account (always as a developer); passwords need at least 8 characters |
-| POST   | `/auth/login` | Log in; returns a token and the user's role |
+| POST   | `/auth/login` | Log in; returns a token and the user's role. After 10 failed attempts for one account from one address, or 50 from one address, it answers `429` for 15 minutes. |
 | GET    | `/users` | **Admins and project managers.** List everyone (project managers get only names and emails) |
 | GET    | `/users/me` | Your own profile |
 | PUT    | `/users/me` | Change your name and phone number (your email and role are left alone) |
 | PUT    | `/users/me/photo` | Change your profile photo (only a Firebase Storage link is accepted) |
-| PUT    | `/users/me/password` | Change your password, given the current one. Answers with a new token; your other tokens stop working. |
+| PUT    | `/users/me/password` | Change your password, given the current one. Answers with a new token; your other tokens stop working. After 5 wrong current passwords it answers `429` for 15 minutes. |
 | PUT    | `/users/:id` | **Admin only.** Update a user's details and role (not the last admin's role) |
 | DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments (not the last admin) |
 | GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` and `open_tickets` (tickets not yet resolved) |
@@ -333,7 +334,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 The API and the frontend deploy separately:
 
 - **Database:** create a hosted PostgreSQL database and run `API/db/schema.sql` against it once.
-- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL` (the deployed frontend's address). Start it with `npm start`, which runs it once; `npm run dev` restarts on file changes and is only for development.
+- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` (the deployed frontend's address) and, behind the host's proxy, `TRUST_PROXY=1`. Start it with `npm start`, which runs it once; `npm run dev` restarts on file changes and is only for development.
 - **Frontend:** set `REACT_APP_SERVER_URL` to the deployed API's address *before* running `npm run build`, because Create React App bakes it into the bundle. Then serve `CLIENT/build/` from any static host.
 
 ## Credits

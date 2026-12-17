@@ -1,4 +1,5 @@
 import express from "express";
+import { passwordChangeLimit } from "../middleware/rateLimits.js";
 import {
   changeMyPassword,
   deleteUser,
@@ -24,7 +25,7 @@ router.route("/").get(authorization, managersOnly, getAll);
 // "/:id", so "me" is never read as an id.
 router.route("/me").get(authorization, getMe).put(authorization, updateMe);
 router.put("/me/photo", authorization, updateMyPhoto);
-router.put("/me/password", authorization, changeMyPassword);
+router.put("/me/password", authorization, passwordChangeLimit, changeMyPassword);
 
 // Matches route with "/api/users/:id": admin only.
 router

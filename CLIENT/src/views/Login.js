@@ -46,7 +46,10 @@ const Login = (props) => {
       // The signed-in layout loads your name and photo for the navbar.
       props.navigate("/index");
     } else {
-      alert("Invalid login");
+      // The API says why: a wrong email or password, or too many failed
+      // attempts (it then waits 15 minutes).
+      const { msg } = await response.json().catch(() => ({}));
+      alert(msg || "Couldn't sign in. Please try again.");
     }
   }
 
