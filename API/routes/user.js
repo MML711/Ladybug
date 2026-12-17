@@ -6,12 +6,17 @@ import {
   updatePic,
   updateUser,
 } from "../controllers/user.js";
-import { authorization, requireRole } from "../middleware/authorization.js";
+import {
+  authorization,
+  managersOnly,
+  requireRole,
+} from "../middleware/authorization.js";
 
 const router = express.Router();
 
 // Matches route with "/api/users/"
-router.route("/").get(authorization, getAll);
+// Admins and project managers, who pick people for a project's team.
+router.route("/").get(authorization, managersOnly, getAll);
 
 // Matches route with "/api/users/:id"
 // GET and PATCH act on the signed-in user; PUT and DELETE are admin only.
