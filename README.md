@@ -334,6 +334,10 @@ The API and the frontend deploy separately:
 
 The user interface is built on [Argon Dashboard React](https://github.com/creativetimofficial/argon-dashboard-react) by Creative Tim, used under the MIT License (see [`CLIENT/LICENSE`](CLIENT/LICENSE)). Files that are still mostly the template's code, such as the sidebar, navbar, footer, page layout and theme styles, keep its copyright header.
 
+## License
+
+Ladybug is released under the [MIT License](LICENSE). The Argon Dashboard React template it builds on keeps its own MIT licence in [`CLIENT/LICENSE`](CLIENT/LICENSE).
+
 ## Author
 
 [@MML711](https://github.com/MML711)
