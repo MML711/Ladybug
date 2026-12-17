@@ -13,7 +13,6 @@ import {
 } from "reactstrap";
 import moment from "moment";
 import API from "../../utils/API";
-import { getUserId, isManager } from "../../utils/currentUser";
 import EmptyState from "../EmptyState";
 
 export default function SelectedTicket({
@@ -23,8 +22,6 @@ export default function SelectedTicket({
   comments,
   setComments,
 }) {
-  const canManage = isManager();
-  const userId = getUserId();
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -182,7 +179,9 @@ export default function SelectedTicket({
                                 </span>{" "}
                               </div>
 
-                              {(canManage || comment.author_id === userId) && (
+                              {/* Its author and the project's managers
+                                  (from the API). */}
+                              {comment.can_delete && (
                                 <Button
                                   className="p-1 bg-none"
                                   color="danger"

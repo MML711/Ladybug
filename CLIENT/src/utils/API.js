@@ -34,7 +34,11 @@ const json = (res) => res.json();
 // API's message, instead of passing that message on as if it were the data.
 const jsonOrThrow = async (res) => {
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.msg || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const err = new Error(data.msg || `Request failed (${res.status})`);
+    err.status = res.status; // 403 and 404 can be told apart
+    throw err;
+  }
   return data;
 };
 

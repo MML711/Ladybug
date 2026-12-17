@@ -25,12 +25,15 @@ import {
 import { Link } from "react-router-dom";
 
 import API from "../../utils/API";
-import { isManager } from "../../utils/currentUser";
+import { getRole, isManager } from "../../utils/currentUser";
 import UsersCell from "./UsersCell";
 import { EmptyRow } from "../EmptyState";
 
 const ProjectsTable = () => {
-  const canManage = isManager();
+  // Admins and project managers can create projects. Each project then says
+  // whether you may manage it (project.can_manage, from the API): admins
+  // manage every project, project managers the ones whose team they're on.
+  const canCreate = isManager();
   const [projects, setProjects] = useState(null); // null until loaded
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
@@ -51,6 +54,7 @@ const ProjectsTable = () => {
   useEffect(() => {
     let isRendered = true;
 
+    // Everyone, for Edit Project's team picker. Only managers can edit.
     async function fetchUsers() {
       try {
         const users = await API.getUsers();
@@ -60,12 +64,12 @@ const ProjectsTable = () => {
       }
     }
 
-    fetchUsers();
+    if (canCreate) fetchUsers();
 
     return () => {
       isRendered = false;
     };
-  }, []);
+  }, [canCreate]);
 
   useEffect(() => {
     let isRendered = true;
@@ -146,7 +150,7 @@ const ProjectsTable = () => {
             <Row className="ml-2 align-items-center">
               <h3 className="mb-0">Projects</h3>
               <div className="col text-right">
-                {canManage && (
+                {canCreate && (
                   <Button color="primary" onClick={toggleNewProject} size="sm">
                     New Project
                   </Button>
@@ -179,9 +183,11 @@ const ProjectsTable = () => {
             <tbody>
               {projects.length === 0 && (
                 <EmptyRow colSpan={4} icon="ni ni-folder-17">
-                  {canManage
+                  {getRole() === "admin"
                     ? "No projects yet. Create the first one with New Project."
-                    : "No projects yet. A project manager or an admin can create one."}
+                    : canCreate
+                    ? "You're not on any project's team yet. Create one with New Project."
+                    : "You're not on any project's team yet. A project manager can add you."}
                 </EmptyRow>
               )}
               {projectData.map((project) => {
@@ -209,7 +215,7 @@ const ProjectsTable = () => {
                       />
                     </td>
                     <td className="text-right">
-                      {canManage && (
+                      {project.can_manage && (
                         <UncontrolledDropdown>
                           <DropdownToggle
                             className="btn-icon-only text-light"
