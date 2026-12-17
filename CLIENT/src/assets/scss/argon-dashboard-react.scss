@@ -19,6 +19,14 @@
 // Core
 
 @import "argon-dashboard/custom/functions";
+
+// Ladybug: what you type in a form field is #525f7f (the theme's body text)
+// instead of #8898aa, which is about 3:1 against white and read like a
+// placeholder. #525f7f is about 6.4:1, above the 4.5:1 that WCAG AA asks of
+// normal text. Placeholders stay the lighter #adb5bd. Set before the theme's
+// variables, which only fill in what isn't set yet (!default).
+$input-color: #525f7f;
+
 @import "argon-dashboard/custom/variables";
 @import "argon-dashboard/custom/mixins";
 
