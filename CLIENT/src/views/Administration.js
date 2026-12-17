@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import React, { useContext, useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import "./Tables.css";
 
 // core components
@@ -8,6 +7,9 @@ import Header from "components/Headers/Header.js";
 import EmptyState from "components/EmptyState";
 
 import API from "../utils/API";
+import { getUserId } from "../utils/currentUser";
+import { rememberRole } from "../utils/session";
+import { AuthContext } from "../context/AuthContext";
 import { isValidPhone, splitPhone, toStoredPhone } from "../utils/phone";
 import PhoneField from "components/Forms/PhoneField";
 
@@ -50,6 +52,10 @@ const Administration = () => {
     const [allDevs, setAllDevs] = useState([]);
     const [selectedDev, setSelectedDev] = useState(NO_USER);
     const [values, setValues] = useState({});
+    const { userValue, setValues: setNavbarUser } = useContext(AuthContext);
+
+    // Whether the selected person is the admin using this page.
+    const isMe = () => String(selectedDev.id) === String(getUserId());
 
     // The form starts with the selected person's details, the phone number
     // split into its country and the number ("US", "(415) 555-0101").
@@ -83,7 +89,9 @@ const Administration = () => {
     const removeUser = async () => {
       const name = `${selectedDev.first_name} ${selectedDev.last_name}`;
       const sure = window.confirm(
-        `Remove ${name}? Their account is deleted. This can't be undone.`
+        isMe()
+          ? "Remove your own account? You'll be signed out and can't sign in again. This can't be undone."
+          : `Remove ${name}? Their account is deleted. This can't be undone.`
       );
       if (!sure) return;
 
@@ -145,6 +153,18 @@ const Administration = () => {
         user_authority: values.user_authority,
       };
 
+      // Stepping down: say what happens before doing it. (The API refuses if
+      // you're the last admin.)
+      const steppingDown = isMe() && changes.user_authority !== "admin";
+      if (
+        steppingDown &&
+        !window.confirm(
+          `Make yourself a ${changes.user_authority}? You'll stop being an admin and lose access to this page.`
+        )
+      ) {
+        return;
+      }
+
       try {
         const response = await API.updateUser(selectedDev.id, changes);
 
@@ -154,10 +174,23 @@ const Administration = () => {
           return;
         }
 
+        // You're no longer an admin: this page and its menu item go. A full
+        // reload rebuilds the menus for your new role.
+        if (steppingDown) {
+          rememberRole(changes.user_authority);
+          window.location.assign("/index");
+          return;
+        }
+
         toast.success(
           `Saved ${changes.first_name} ${changes.last_name}'s details`,
           TOAST_OPTIONS
         );
+
+        // Your own name changed: the navbar shows it straight away.
+        if (isMe()) {
+          setNavbarUser(changes.first_name, changes.last_name, userValue?.profile_picture);
+        }
 
         // Show the saved details, as the API stored them.
         const organization = await API.getUsers();
@@ -339,7 +372,6 @@ const Administration = () => {
               </Card>
             </Col>
           </Row>
-          <ToastContainer />
         </Container>
       </>
     );

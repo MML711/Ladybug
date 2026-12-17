@@ -14,6 +14,7 @@ import {
 import moment from "moment";
 import API from "../../utils/API";
 import EmptyState from "../EmptyState";
+import RelativeTime from "../RelativeTime";
 
 export default function SelectedTicket({
   hasTickets,
@@ -102,6 +103,14 @@ export default function SelectedTicket({
                       <h6 className="text-muted text-uppercase">Author</h6>
                       <p className="mb-3">
                         {selectedTicket.first_name} {selectedTicket.last_name}
+                      </p>
+                      <h6 className="text-muted text-uppercase">Opened</h6>
+                      <p className="mb-3">
+                        {moment(selectedTicket.created_at).format("D MMM YYYY")}
+                        <br />
+                        <small className="text-muted">
+                          <RelativeTime value={selectedTicket.created_at} />
+                        </small>
                       </p>
                     </Col>
                     <Col md="9" xl="8">

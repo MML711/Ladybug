@@ -1,9 +1,12 @@
 import express from "express";
+import { passwordChangeLimit } from "../middleware/rateLimits.js";
 import {
+  changeMyPassword,
   deleteUser,
   getAll,
-  getUser,
-  updatePic,
+  getMe,
+  updateMe,
+  updateMyPhoto,
   updateUser,
 } from "../controllers/user.js";
 import {
@@ -18,12 +21,15 @@ const router = express.Router();
 // Admins and project managers, who pick people for a project's team.
 router.route("/").get(authorization, managersOnly, getAll);
 
-// Matches route with "/api/users/:id"
-// GET and PATCH act on the signed-in user; PUT and DELETE are admin only.
+// "/api/users/me": the signed-in user's own account. These come before
+// "/:id", so "me" is never read as an id.
+router.route("/me").get(authorization, getMe).put(authorization, updateMe);
+router.put("/me/photo", authorization, updateMyPhoto);
+router.put("/me/password", authorization, passwordChangeLimit, changeMyPassword);
+
+// Matches route with "/api/users/:id": admin only.
 router
   .route("/:id")
-  .get(authorization, getUser)
-  .patch(authorization, updatePic)
   .put(authorization, requireRole("admin"), updateUser)
   .delete(authorization, requireRole("admin"), deleteUser);
 

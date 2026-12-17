@@ -1,7 +1,8 @@
 import { isValidPhone } from "utils/phone";
 
-// Must match MIN_PASSWORD_LENGTH in API/controllers/auth.js
-const MIN_PASSWORD_LENGTH = 8;
+// Must match MIN_PASSWORD_LENGTH in API/accounts.js. The profile page's
+// password form uses it too.
+export const MIN_PASSWORD_LENGTH = 8;
 
 export default async function validate(values) {
   let errors = {};

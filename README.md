@@ -28,14 +28,14 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 
 ## Features
 
-- **Accounts**: sign up and log in. Passwords are hashed with bcrypt, and the API issues a JSON Web Token (JWT) on login. Every endpoint except sign-up and login requires that token.
+- **Accounts**: sign up and log in. Passwords are hashed with bcrypt, and the API issues a JSON Web Token (JWT) on login. Every endpoint except sign-up and login requires that token. Failed sign-ins and wrong current passwords are rate-limited, so passwords can't be guessed by brute force.
 - **Roles**: every user is an admin, a project manager or a developer, and new accounts are always developers. See [Roles and permissions](#roles-and-permissions).
 - **Projects**: admins and project managers create projects and pick each project's team. Only a project's team (and admins) can open it.
-- **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team.
+- **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team. Each ticket shows who opened it and when ("2 days ago", with the exact date on hover).
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
-- **Dashboard**: the projects you're on (admins see every project), plus charts of your own tickets by type, priority and status, with a count for each.
+- **Dashboard**: the projects you're on (admins see every project) with how many tickets each has open, plus charts of your own tickets by type, priority and status, with a count for each.
 - **My tickets**: every ticket you have opened, across your projects, with how long each has been outstanding.
-- **Profile**: view your details and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage). Until then, your initials are shown.
+- **Profile**: change your name and phone number, change your password, and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage; until then, your initials are shown). Changing your password signs you out everywhere else.
 - **Administration**: admins can edit any user's details and role, and remove users.
 
 **Creating a ticket:** give it a title and description, pick its type and priority, and tick who works on it. It goes to the top of the project's list.
@@ -62,7 +62,7 @@ Each project has a team, and only its team can see it. Admins see every project.
 | Edit and delete projects, add and remove team members | Every project | Projects they're on | |
 | See everyone's details and change roles (Administration page) | ✓ | | |
 
-Only a comment's author can edit it, and only people on a project's team can be assigned to its tickets.
+Only a comment's author can edit it, and only people on a project's team can be assigned to its tickets. Everyone edits their own name, phone, photo and password on their profile; email and role are changed on the Administration page, admins' own included. There is always at least one admin: the last one can't be given another role or removed.
 
 The API checks these rules on every request, reading the user's role and the project's team from the database. With each project, ticket and comment it sends what the signed-in user may do with it (`can_manage`, `can_edit`, `can_delete`), and the interface uses that to hide the buttons you can't use. That is only for convenience: the API refuses the request either way, and changing the role stored in the browser gets you nothing.
 
@@ -76,7 +76,7 @@ The API checks these rules on every request, reading the user's role and the pro
 
 ## How it works
 
-The React app in `CLIENT/` is a single-page app that calls the REST API in `API/`. On login the API returns a signed JWT, which the app stores and sends back in a `token` header on later requests. The API checks the token, runs plain parameterized SQL queries against PostgreSQL, and returns JSON. Profile photos are uploaded straight from the browser to Firebase Storage, and only the photo's URL is saved in the database.
+The React app in `CLIENT/` is a single-page app that calls the REST API in `API/`. On login the API returns a signed JWT, which the app stores and sends back in a `token` header on later requests. The API checks the token, runs plain parameterized SQL queries against PostgreSQL, and returns JSON. Tokens last 15 hours, but the API also looks the account up on every request, so deleting an account, changing someone's role or changing your password takes effect at once. Profile photos are uploaded straight from the browser to Firebase Storage, and only the photo's URL is saved in the database.
 
 ```
 Ladybug/
@@ -84,6 +84,7 @@ Ladybug/
 │   ├── index.js            Server entry point: middleware, CORS, routes
 │   ├── connect.js          PostgreSQL connection pool
 │   ├── roles.js            The roles, and which of them manage projects
+│   ├── accounts.js         Rules for names, phone numbers and passwords, and login tokens
 │   ├── routes/             URL → controller mapping, one file per resource
 │   ├── controllers/        Request handlers and SQL queries
 │   ├── middleware/         Login (JWT), role and project-team checks
@@ -104,7 +105,7 @@ Ladybug/
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18 or later, which includes npm
+- [Node.js](https://nodejs.org/) 22 or later, which includes npm
 - [PostgreSQL](https://www.postgresql.org/download/) 12 or later, running locally
 
 ### 1. Clone the repository
@@ -134,6 +135,8 @@ Then create the database and its tables. This uses the connection details in `.e
 ```bash
 npm run db:setup
 ```
+
+It's safe to run again, and it also updates a database made by an older version (for example, adding a column), so run it after pulling changes too.
 
 To try the app with sample data, also run:
 
@@ -206,6 +209,7 @@ From then on you can change other users' roles from the Administration page.
 | `PG_DATABASE`  | `ladybug`               | Database name. `npm run db:setup` creates it if it doesn't exist. |
 | `NODE_ENV`     | `production`            | Production only: makes the API use `DATABASE_URL` instead of the `PG_*` values |
 | `DATABASE_URL` | `postgres://…`          | Production only: hosted database connection string (connected over SSL) |
+| `TRUST_PROXY`  | `1`                     | Production only, behind a hosting proxy: how many proxies are in front of the API, so the sign-in limits see each visitor's address. Leave unset otherwise. |
 
 **`CLIENT/.env`**
 
@@ -237,6 +241,7 @@ erDiagram
         string last_name
         string phone
         string profile_picture
+        int token_version "goes up when the password changes"
     }
     projects {
         int id PK
@@ -284,13 +289,15 @@ In the table, **its team** means the project's team and admins, and **the projec
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
 | POST   | `/auth/register` | Create an account (always as a developer); passwords need at least 8 characters |
-| POST   | `/auth/login` | Log in; returns a token and the user's role |
+| POST   | `/auth/login` | Log in; returns a token and the user's role. After 10 failed attempts for one account from one address, or 50 from one address, it answers `429` for 15 minutes. |
 | GET    | `/users` | **Admins and project managers.** List everyone (project managers get only names and emails) |
-| GET    | `/users/:id` | The signed-in user's profile (the token decides which user) |
-| PATCH  | `/users/:id` | Update the signed-in user's profile photo (only a Firebase Storage link is accepted) |
-| PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
-| DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
-| GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` |
+| GET    | `/users/me` | Your own profile |
+| PUT    | `/users/me` | Change your name and phone number (your email and role are left alone) |
+| PUT    | `/users/me/photo` | Change your profile photo (only a Firebase Storage link is accepted) |
+| PUT    | `/users/me/password` | Change your password, given the current one. Answers with a new token; your other tokens stop working. After 5 wrong current passwords it answers `429` for 15 minutes. |
+| PUT    | `/users/:id` | **Admin only.** Update a user's details and role (not the last admin's role) |
+| DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments (not the last admin) |
+| GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` and `open_tickets` (tickets not yet resolved) |
 | POST   | `/projects` | **Admins and project managers.** Create a project, with an optional `team` (a list of user ids). A project manager is added to its team. |
 | GET    | `/projects/:id` | **Its team.** Get one project, with `can_manage` |
 | PUT    | `/projects/:id` | **The project's managers.** Update a project's name and description, and its team if `team` is sent |
@@ -315,7 +322,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 
 | Folder    | Command            | What it does |
 | --------- | ------------------ | ------------ |
-| `API/`    | `npm run dev`      | Runs the API with nodemon, restarting on file changes |
+| `API/`    | `npm run dev`      | Runs the API in Node's watch mode, restarting when a file changes |
 | `API/`    | `npm start`        | Runs the API with Node, as a host does |
 | `API/`    | `npm run db:setup` | Creates the database if needed and applies `db/schema.sql` |
 | `API/`    | `npm run db:seed`  | Adds demo data, or resets it. Add `-- --remove` to remove it |
@@ -327,7 +334,7 @@ In the table, **its team** means the project's team and admins, and **the projec
 The API and the frontend deploy separately:
 
 - **Database:** create a hosted PostgreSQL database and run `API/db/schema.sql` against it once.
-- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL` (the deployed frontend's address). Start it with `npm start`, which uses plain Node; nodemon is only for development.
+- **API:** set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` (the deployed frontend's address) and, behind the host's proxy, `TRUST_PROXY=1`. Start it with `npm start`, which runs it once; `npm run dev` restarts on file changes and is only for development.
 - **Frontend:** set `REACT_APP_SERVER_URL` to the deployed API's address *before* running `npm run build`, because Create React App bakes it into the bundle. Then serve `CLIENT/build/` from any static host.
 
 ## Credits

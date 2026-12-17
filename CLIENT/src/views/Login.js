@@ -6,8 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 // reactstrap components
 import { Alert, Button, Form } from "reactstrap";
 import AuthField from "components/Forms/AuthField";
-import { useContext } from "react";
-import { AuthContext } from "context/AuthContext";
+import { rememberRole } from "utils/session";
 
 // Why the last session closed, from ?session= (see utils/session.js).
 const SESSION_MESSAGES = {
@@ -30,7 +29,6 @@ const Login = (props) => {
     validate
   );
 
-  const { setValues } = useContext(AuthContext);
 
   async function submit() {
     const response = await API.login(values);
@@ -39,18 +37,19 @@ const Login = (props) => {
       const { token, auth } = await response.json();
 
       localStorage.setItem("token", token);
-      localStorage.setItem("auth", auth);
+      rememberRole(auth);
 
       props.setAuthLevel(auth);
       props.setAuth(true);
 
       // Every role starts on the dashboard.
+      // The signed-in layout loads your name and photo for the navbar.
       props.navigate("/index");
-
-      const { first_name, last_name, profile_picture } = await API.getUser();
-      setValues(first_name, last_name, profile_picture);
     } else {
-      alert("Invalid login");
+      // The API says why: a wrong email or password, or too many failed
+      // attempts (it then waits 15 minutes).
+      const { msg } = await response.json().catch(() => ({}));
+      alert(msg || "Couldn't sign in. Please try again.");
     }
   }
 

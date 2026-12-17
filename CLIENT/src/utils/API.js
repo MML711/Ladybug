@@ -100,10 +100,16 @@ const API = {
   deleteComment: (ticketId, commentId) =>
     request(`/comments/${ticketId}/${commentId}`, { method: "DELETE" }),
 
-  // Users. "/users/0" means the signed-in user.
-  getUser: (abortController) =>
-    request("/users/0", { signal: abortController?.signal }).then(json),
-  updatePic: (pic) => request("/users/0", { method: "PATCH", body: pic }),
+  // The signed-in user's own account
+  getMe: (abortController) =>
+    request("/users/me", { signal: abortController?.signal }).then(jsonOrThrow),
+  updateMe: (details) => request("/users/me", { method: "PUT", body: details }),
+  updateMyPhoto: (pic) =>
+    request("/users/me/photo", { method: "PUT", body: pic }),
+  changeMyPassword: (passwords) =>
+    request("/users/me/password", { method: "PUT", body: passwords }),
+
+  // Everyone (admins and project managers), and Administration (admins)
   getUsers: (abortController) =>
     request("/users", { signal: abortController?.signal }).then(json),
   updateUser: (userId, payload) =>

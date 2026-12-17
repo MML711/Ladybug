@@ -65,7 +65,7 @@ export const getProjectTickets = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT tickets.id, tickets.title, tickets.description, users.id AS user_id, users.first_name, users.last_name,
+      `SELECT tickets.id, tickets.title, tickets.description, tickets.created_at, users.id AS user_id, users.first_name, users.last_name,
               ${CAN_EDIT} AS can_edit, ${CAN_DELETE} AS can_delete
        FROM tickets JOIN users ON tickets.author_id = users.id
        WHERE project_id = $1 ORDER BY tickets.created_at DESC, tickets.id DESC`,
@@ -161,7 +161,7 @@ export const getTicket = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT tickets.id, tickets.title, tickets.description, tickets.priority, tickets.status, tickets.type, tickets.time_estimate, users.first_name, users.last_name,
+      `SELECT tickets.id, tickets.title, tickets.description, tickets.priority, tickets.status, tickets.type, tickets.time_estimate, tickets.created_at, users.first_name, users.last_name,
               ${CAN_EDIT} AS can_edit, ${CAN_DELETE} AS can_delete
        FROM tickets JOIN users ON tickets.author_id = users.id WHERE tickets.id = $1`,
       [ticketId, req.user, req.project.canManage]

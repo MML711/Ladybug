@@ -6,9 +6,10 @@ import { MANAGER_ROLES } from "../roles.js";
 dotenv.config();
 
 // Checks the login token sent in the "token" header, then that its account
-// still exists. Stores the user's id on req.user and their role on req.role.
-// The role is read from the database on every request, so a role change or
-// a deleted account takes effect at once, not when the token expires.
+// still exists and the token is still current. Stores the user's id on
+// req.user and their role on req.role. Both are read from the database on
+// every request, so a role change, a deleted account or a password change
+// takes effect at once, not when the token expires.
 export const authorization = async (req, res, next) => {
   const token = req.header("token");
 
@@ -16,9 +17,9 @@ export const authorization = async (req, res, next) => {
     return res.status(401).json({ msg: "Please sign in" });
   }
 
-  let userId;
+  let payload;
   try {
-    userId = jwt.verify(token, process.env.JWT_SECRET).user;
+    payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     return res
       .status(401)
@@ -27,18 +28,20 @@ export const authorization = async (req, res, next) => {
 
   try {
     const { rows } = await pool.query(
-      "SELECT user_authority FROM users WHERE id = $1",
-      [userId]
+      "SELECT user_authority, token_version FROM users WHERE id = $1",
+      [payload.user]
     );
 
-    // A valid token for an account that has since been deleted.
-    if (rows.length === 0) {
+    // A genuine token for an account that has since been deleted, or one
+    // from before the password was changed (token_version went up). Tokens
+    // issued before versions existed count as version 0.
+    if (rows.length === 0 || rows[0].token_version !== (payload.ver ?? 0)) {
       return res
         .status(401)
         .json({ msg: "Your session has ended. Please sign in again." });
     }
 
-    req.user = userId;
+    req.user = payload.user;
     req.role = rows[0].user_authority;
     next();
   } catch (err) {

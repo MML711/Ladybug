@@ -22,6 +22,7 @@ import {
 import PaginationComponent from "./PaginationComponent";
 import usePagination from "./usePagination";
 import { EmptyRow } from "../EmptyState";
+import RelativeTime from "../RelativeTime";
 import CreateTicket from "../Forms/CreateTicket";
 import UpdateTicket from "../Forms/UpdateTicket";
 import API from "../../utils/API";
@@ -100,7 +101,7 @@ const ProjectTicketsTable = ({
           <tr>
             <th scope="col">Ticket Title</th>
             <th scope="col">Description</th>
-            <th scope="col">Ticket Author</th>
+            <th scope="col">Opened by</th>
             <th scope="col" />
           </tr>
         </thead>
@@ -131,8 +132,13 @@ const ProjectTicketsTable = ({
                     {ticket.description}
                   </div>
                 </td>
+                {/* Who opened it, and when underneath: one column, so the
+                    table still fits beside the team card. */}
                 <td key={ticket.user_id}>
                   {ticket.first_name} {ticket.last_name}
+                  <small className="d-block text-muted">
+                    <RelativeTime value={ticket.created_at} />
+                  </small>
                 </td>
                 <td className="text-right">
                   {/* can_edit and can_delete come from the API: the

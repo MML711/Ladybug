@@ -176,13 +176,14 @@ const ProjectsTable = () => {
               <tr>
                 <th scope="col">Project</th>
                 <th scope="col">Description</th>
+                <th scope="col">Open tickets</th>
                 <th scope="col">Team</th>
                 <th scope="col" />
               </tr>
             </thead>
             <tbody>
               {projects.length === 0 && (
-                <EmptyRow colSpan={4} icon="ni ni-folder-17">
+                <EmptyRow colSpan={5} icon="ni ni-folder-17">
                   {getRole() === "admin"
                     ? "No projects yet. Create the first one with New Project."
                     : canCreate
@@ -207,6 +208,10 @@ const ProjectsTable = () => {
                       }}
                     >
                       <span>{project.description}</span>
+                    </td>
+                    {/* Any status but "resolved" (counted by the API). */}
+                    <td className={project.open_tickets ? "" : "text-muted"}>
+                      {project.open_tickets}
                     </td>
                     <td>
                       <UsersCell

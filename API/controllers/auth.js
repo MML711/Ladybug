@@ -1,28 +1,21 @@
 import pool from "../connect.js";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-const TOKEN_LIFETIME = "15h";
-const MIN_PASSWORD_LENGTH = 8;
-
-const signToken = (userId) =>
-  jwt.sign({ user: userId }, process.env.JWT_SECRET, {
-    expiresIn: TOKEN_LIFETIME,
-  });
+import {
+  detailsProblem,
+  isEmail,
+  passwordProblem,
+  signToken,
+} from "../accounts.js";
 
 export const register = async (req, res) => {
   const { firstName, lastName, phone, email, password } = req.body;
 
-  if (typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email)) {
-    return res.status(400).json({ msg: "A valid email address is required" });
-  }
-  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-    return res.status(400).json({
-      msg: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-    });
+  const problem =
+    detailsProblem(firstName, lastName, phone) ||
+    (!isEmail(email) && "A valid email address is required") ||
+    passwordProblem(password);
+  if (problem) {
+    return res.status(400).json({ msg: problem });
   }
 
   try {
@@ -32,11 +25,11 @@ export const register = async (req, res) => {
     // developer, and only an admin can change it. New accounts have no photo
     // until they upload one from their profile.
     const { rows } = await pool.query(
-      "INSERT INTO users (first_name, last_name, phone, email, password_hash, user_authority) VALUES ($1, $2, $3, $4, $5, 'developer') RETURNING id",
-      [firstName, lastName, phone, email, hash]
+      "INSERT INTO users (first_name, last_name, phone, email, password_hash, user_authority) VALUES ($1, $2, $3, $4, $5, 'developer') RETURNING id, token_version",
+      [firstName.trim(), lastName.trim(), phone || null, email.trim(), hash]
     );
 
-    res.status(201).json({ token: signToken(rows[0].id) });
+    res.status(201).json({ token: signToken(rows[0].id, rows[0].token_version) });
   } catch (err) {
     if (err.code === "23505") {
       return res
@@ -53,7 +46,7 @@ export const login = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      "SELECT id, password_hash, user_authority FROM users WHERE email = $1",
+      "SELECT id, password_hash, user_authority, token_version FROM users WHERE email = $1",
       [email]
     );
     const user = rows[0];
@@ -67,7 +60,10 @@ export const login = async (req, res) => {
       return res.status(401).json({ msg: "Email or password is incorrect" });
     }
 
-    res.json({ token: signToken(user.id), auth: user.user_authority });
+    res.json({
+      token: signToken(user.id, user.token_version),
+      auth: user.user_authority,
+    });
   } catch (err) {
     console.error("Login failed:", err);
     res.status(500).json({ msg: "Login failed. Please try again." });
