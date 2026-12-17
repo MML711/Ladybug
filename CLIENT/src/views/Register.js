@@ -54,18 +54,25 @@ const Register = (props) => {
     registerValidation
   );
 
-  function submit() {
-    let dbPhone = parsePhoneNumber(values.phone, "PL").number;
-    values.phone = dbPhone;
-
-    //user authority defaults to developer
-    API.register({
-      ...values,
-      userAuth: "developer",
+  async function submit() {
+    // New accounts are always developers: the API sets the role itself.
+    const response = await API.register({
+      firstName: values.firstName,
+      lastName: values.lastName,
+      email: values.email,
+      password: values.password,
+      // Stored in international format, e.g. +48512345678
+      phone: parsePhoneNumber(values.phone, "PL").number,
       photo:
         "https://creazilla-store.fra1.digitaloceanspaces.com/cliparts/3514977/dog-logo-mascot-clipart-md.png",
     });
-    props.navigate("/login");
+
+    if (response.ok) {
+      props.navigate("/login");
+    } else {
+      const { msg } = await response.json().catch(() => ({}));
+      alert(msg || "Sign-up failed. Please try again.");
+    }
   }
 
   return (

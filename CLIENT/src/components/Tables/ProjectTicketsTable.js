@@ -24,6 +24,7 @@ import PaginationComponent from "./PaginationComponent";
 import CreateTicket from "../Forms/CreateTicket";
 import UpdateTicket from "../Forms/UpdateTicket";
 import API from "../../utils/API";
+import { getUserId, isManager } from "../../utils/currentUser";
 
 const ProjectTicketsTable = ({
   projectId,
@@ -38,6 +39,9 @@ const ProjectTicketsTable = ({
   isEditTicketOpen,
   assignedDevs,
 }) => {
+  const canManage = isManager();
+  const userId = getUserId();
+
   //pagination
   const [totalTickets, setTotalTickets] = useState(0);
   const [currentTicketPage, setCurrentTicketPage] = useState(1);
@@ -57,7 +61,13 @@ const ProjectTicketsTable = ({
   }, [projectTickets, currentTicketPage]);
 
   const deleteTicket = async (ticketId) => {
-    await API.deleteTicket(projectId, ticketId);
+    const response = await API.deleteTicket(projectId, ticketId);
+
+    if (!response.ok) {
+      const { msg } = await response.json().catch(() => ({}));
+      alert(msg || "Couldn't delete the ticket");
+      return;
+    }
 
     const projectTicketsRes = await API.getProjectTickets(projectId);
     setProjectTickets(projectTicketsRes);
@@ -144,13 +154,15 @@ const ProjectTicketsTable = ({
                         Edit Ticket
                       </DropdownItem>
 
-                      <DropdownItem
-                        onClick={() => {
-                          deleteTicket(ticket.id);
-                        }}
-                      >
-                        Remove Ticket
-                      </DropdownItem>
+                      {(canManage || ticket.user_id === userId) && (
+                        <DropdownItem
+                          onClick={() => {
+                            deleteTicket(ticket.id);
+                          }}
+                        >
+                          Remove Ticket
+                        </DropdownItem>
+                      )}
                     </DropdownMenu>
                   </UncontrolledDropdown>
                 </td>

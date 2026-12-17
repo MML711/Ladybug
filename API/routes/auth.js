@@ -1,10 +1,9 @@
 import express from "express";
-import { login, lookupUserByEmail, register } from "../controllers/auth.js";
+import { login, register } from "../controllers/auth.js";
 
 const router = express.Router();
 
-// Matches route with "/api/auth/user"
-router.route("/user").post(lookupUserByEmail);
+// The only two routes that work without a login.
 
 // Matches route with "/api/auth/register"
 router.route("/register").post(register);

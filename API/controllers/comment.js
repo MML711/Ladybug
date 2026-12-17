@@ -1,77 +1,89 @@
 import pool from "../connect.js";
+import { MANAGER_ROLES } from "../roles.js";
 
 export const createComment = async (req, res) => {
   const { ticketId } = req.params;
   const { comment } = req.body;
   const authorId = req.user;
-  const client = await pool.connect();
 
   try {
-    await client.query(
+    await pool.query(
       "INSERT INTO comments (author_id, ticket_id, comment) VALUES ($1, $2, $3)",
       [authorId, ticketId, comment]
     );
 
-    res.status(201).json({ msg: `Comment on ticket${ticketId} created` });
+    res.status(201).json({ msg: `Comment on ticket ${ticketId} created` });
   } catch (err) {
-    console.log(`Failed to create message for ${ticketId}: `, "\n", err);
-    res.status(500).json({ msg: `Please review query` });
-  } finally {
-    await client.release();
+    console.error(`Failed to add a comment to ticket ${ticketId}:`, err);
+    res.status(500).json({ msg: "Unable to add the comment" });
   }
 };
 
 export const getTicketComments = async (req, res) => {
   const { ticketId } = req.params;
-  const client = await pool.connect();
 
   try {
-    const { rows } = await client.query(
-      "SELECT comments.id, comments.ticket_id, comments.comment, comments.created_at, users.id AS author_id, users.first_name, users.last_name FROM comments JOIN users ON comments.author_id = users.id WHERE ticket_id = $1",
+    const { rows } = await pool.query(
+      "SELECT comments.id, comments.ticket_id, comments.comment, comments.created_at, users.id AS author_id, users.first_name, users.last_name FROM comments JOIN users ON comments.author_id = users.id WHERE ticket_id = $1 ORDER BY comments.created_at",
       [ticketId]
     );
 
     res.json(rows);
   } catch (err) {
-    console.log(`Failed to get ticket for`, "\n", err);
-    res.status(500).json({ msg: `Please review query` });
-  } finally {
-    client.release();
+    console.error(`Failed to get the comments of ticket ${ticketId}:`, err);
+    res.status(500).json({ msg: "Unable to get the comments" });
   }
 };
 
+// Only the comment's author can edit it.
 export const updateComment = async (req, res) => {
-  const { ticketId, commentId } = req.params;
-  const { authorId, comment } = req.body;
-  const client = await pool.connect();
+  const { commentId } = req.params;
+  const { comment } = req.body;
 
   try {
-    await client.query(
-      "UPDATE comments SET (author_id, comment) = ($1, $2) WHERE id = $3",
-      [authorId, comment, commentId]
+    const { rowCount } = await pool.query(
+      "UPDATE comments SET comment = $1 WHERE id = $2 AND author_id = $3",
+      [comment, commentId, req.user]
     );
+
+    if (rowCount === 0) {
+      return res
+        .status(403)
+        .json({ msg: "You can only edit your own comments" });
+    }
 
     res.status(201).json({ msg: `Comment ${commentId} updated successfully` });
   } catch (err) {
-    console.log(`Failed to update comment: `, "\n", err);
-    res.status(500).json({ msg: `Please review query` });
-  } finally {
-    await client.release();
+    console.error(`Failed to update comment ${commentId}:`, err);
+    res.status(500).json({ msg: "Unable to update the comment" });
   }
 };
 
+// The comment's author, an admin or a project manager can delete it.
 export const deleteComment = async (req, res) => {
   const { commentId } = req.params;
-  const client = await pool.connect();
 
   try {
-    await client.query("DELETE FROM comments WHERE id = $1", [commentId]);
+    const { rowCount } = await pool.query(
+      `DELETE FROM comments
+       WHERE id = $1
+         AND (author_id = $2
+              OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND user_authority = ANY($3)))`,
+      [commentId, req.user, MANAGER_ROLES]
+    );
 
-    res.status(200).json({ msg: `Comment ${commentId} deleted` });
+    if (rowCount === 0) {
+      const found = await pool.query("SELECT 1 FROM comments WHERE id = $1", [
+        commentId,
+      ]);
+      return found.rowCount === 0
+        ? res.status(404).json({ msg: "Comment not found" })
+        : res.status(403).json({ msg: "You can only delete your own comments" });
+    }
+
+    res.json({ msg: `Comment ${commentId} deleted` });
   } catch (err) {
-    console.log("Failed to delete comment: ", "\n", err);
-    res.status(500).json({ msg: "Review deletion query" });
-  } finally {
-    client.release();
+    console.error(`Failed to delete comment ${commentId}:`, err);
+    res.status(500).json({ msg: "Unable to delete the comment" });
   }
 };

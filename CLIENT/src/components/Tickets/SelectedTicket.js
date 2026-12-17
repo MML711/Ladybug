@@ -13,6 +13,7 @@ import {
 } from "reactstrap";
 import moment from "moment";
 import API from "../../utils/API";
+import { getUserId, isManager } from "../../utils/currentUser";
 
 export default function SelectedTicket({
   selectedTicket,
@@ -20,6 +21,8 @@ export default function SelectedTicket({
   comments,
   setComments,
 }) {
+  const canManage = isManager();
+  const userId = getUserId();
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -31,7 +34,13 @@ export default function SelectedTicket({
 
   const deleteComment = async (commentId) => {
     try {
-      await API.deleteComment(selectedTicket.id, commentId);
+      const response = await API.deleteComment(selectedTicket.id, commentId);
+
+      if (!response.ok) {
+        const { msg } = await response.json().catch(() => ({}));
+        alert(msg || "Couldn't delete the comment");
+        return;
+      }
 
       const comments = await API.getTicketComments(selectedTicket.id);
       setComments(comments);
@@ -164,17 +173,18 @@ export default function SelectedTicket({
                                 </span>{" "}
                               </div>
 
-                              <Button
-                                className="p-1 bg-none"
-                                color="danger"
-                                size="sm"
-                                onClick={() => {
-                                  deleteComment(comment.id);
-                                }}
-                              >
-                                <i className="fas fa-trash-alt"></i>
-                                {/* <span>Delete</span> */}
-                              </Button>
+                              {(canManage || comment.author_id === userId) && (
+                                <Button
+                                  className="p-1 bg-none"
+                                  color="danger"
+                                  size="sm"
+                                  onClick={() => {
+                                    deleteComment(comment.id);
+                                  }}
+                                >
+                                  <i className="fas fa-trash-alt"></i>
+                                </Button>
+                              )}
                             </Row>
                           </CardTitle>
                           <CardText className="ml-1">

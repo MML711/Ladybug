@@ -38,6 +38,9 @@ const API = {
 
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/` + projectId, {
       signal,
+      headers: {
+        token: localStorage.getItem("token"),
+      },
     }).then((res) => res.json());
   },
   createProject: function (projectData) {
@@ -69,15 +72,15 @@ const API = {
       },
     });
   },
-  addContact: function (id, data) {
-    return axios.put(`${process.env.REACT_APP_SERVER_URL}/api/users/` + id, data);
-  },
   getTicket: function (projectId, ticketId, abortController) {
     let signal = null;
     if (abortController) signal = abortController.signal;
 
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/tickets/${projectId}/${ticketId}`, {
       signal,
+      headers: {
+        token: localStorage.getItem("token"),
+      },
     }).then((res) => res.json());
   },
   getTicketComments: function (ticketId, abortController) {
@@ -98,6 +101,9 @@ const API = {
 
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/devAssignments/${ticketId}`, {
       signal,
+      headers: {
+        token: localStorage.getItem("token"),
+      },
     }).then((res) => res.json());
   },
   createTicket: function (projectId, payload) {
@@ -164,6 +170,9 @@ const API = {
 
     return fetch(`${process.env.REACT_APP_SERVER_URL}/api/availableUsers/` + projectId, {
       signal,
+      headers: {
+        token: localStorage.getItem("token"),
+      },
     }).then((res) => res.json());
   },
   addTeamMember: function (projectId, userId) {
@@ -201,9 +210,12 @@ const API = {
     let signal = null;
     if (abortController) signal = abortController.signal;
 
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users`, { signal }).then((res) =>
-      res.json()
-    );
+    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/users`, {
+      signal,
+      headers: {
+        token: localStorage.getItem("token"),
+      },
+    }).then((res) => res.json());
   },
   getUser: function (abortController) {
     let signal = null;
@@ -226,15 +238,6 @@ const API = {
         token: localStorage.getItem("token"),
       },
       body: JSON.stringify(pic),
-    }).then((res) => res.json());
-  },
-  lookupUserByEmail: function (email) {
-    return fetch(`${process.env.REACT_APP_SERVER_URL}/api/auth/user/`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(email),
     }).then((res) => res.json());
   },
   deleteProject: function (projectId) {

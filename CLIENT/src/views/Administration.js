@@ -70,9 +70,9 @@ const Administration = () => {
     const removeUser = async (id) => {
       if (window.confirm("Are you sure you want to remove user?")) {
         try {
-          await API.removeUser(id);
-  
-          toast.error("User information updated", {
+          const response = await API.removeUser(id);
+          const { msg } = await response.json().catch(() => ({}));
+          const toastOptions = {
             position: "top-right",
             autoClose: 5000,
             hideProgressBar: false,
@@ -80,7 +80,13 @@ const Administration = () => {
             pauseOnHover: true,
             draggable: true,
             progress: undefined,
-          });
+          };
+
+          if (response.ok) {
+            toast.success("User removed", toastOptions);
+          } else {
+            toast.error(msg || "Couldn't remove the user", toastOptions);
+          }
   
           const organization = await API.getUsers();
           setAllDevs(organization);

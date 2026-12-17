@@ -3,6 +3,7 @@ import AddTeamMember from "../Forms/AddTeamMember";
 import PaginationComponent from "./PaginationComponent";
 import parsePhoneNumber from "libphonenumber-js";
 import API from "../../utils/API";
+import { isManager } from "../../utils/currentUser";
 
 // reactstrap components
 import {
@@ -29,6 +30,8 @@ function ProjectTeamTable({
   isNewMemberOpen,
   projectId,
 }) {
+  const canManage = isManager();
+
   //pagination
   const [totalTeamMembers, setTotalTeamMembers] = useState(0);
   const [currentTeamMembersPage, setCurrentTeamMembersPage] = useState(1);
@@ -48,7 +51,13 @@ function ProjectTeamTable({
   }, [projectTeam, currentTeamMembersPage]);
 
   const removeTeamMember = async (projectId, userId) => {
-    await API.removeTeamMember(projectId, userId);
+    const response = await API.removeTeamMember(projectId, userId);
+
+    if (!response.ok) {
+      const { msg } = await response.json().catch(() => ({}));
+      alert(msg || "Couldn't remove the team member");
+      return;
+    }
 
     const projectTeamRes = await API.getProjectUsers(projectId);
     setProjectTeam(projectTeamRes);
@@ -64,9 +73,11 @@ function ProjectTeamTable({
 
           <Col>
             <div className="col text-right">
-              <Button color="primary" onClick={toggleNewMember} size="sm">
-                New Member
-              </Button>
+              {canManage && (
+                <Button color="primary" onClick={toggleNewMember} size="sm">
+                  New Member
+                </Button>
+              )}
 
               <Modal isOpen={isNewMemberOpen} onClose={toggleNewMember}>
                 <ModalHeader toggle={toggleNewMember}>Add Member</ModalHeader>
@@ -102,27 +113,29 @@ function ProjectTeamTable({
                 <td>{user.email}</td>
                 <td>{parsePhoneNumber(user.phone, "US").formatNational()}</td>
                 <td className="text-right">
-                  <UncontrolledDropdown>
-                    <DropdownToggle
-                      className="btn-icon-only text-light"
-                      href="#pablo"
-                      role="button"
-                      size="sm"
-                      color=""
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      <i className="fas fa-ellipsis-v" />
-                    </DropdownToggle>
-                    <DropdownMenu className="dropdown-menu-arrow" right>
-                      <DropdownItem
-                        onClick={() =>
-                          removeTeamMember(projectId, user.user_id)
-                        }
+                  {canManage && (
+                    <UncontrolledDropdown>
+                      <DropdownToggle
+                        className="btn-icon-only text-light"
+                        href="#pablo"
+                        role="button"
+                        size="sm"
+                        color=""
+                        onClick={(e) => e.preventDefault()}
                       >
-                        Remove Team Member
-                      </DropdownItem>
-                    </DropdownMenu>
-                  </UncontrolledDropdown>
+                        <i className="fas fa-ellipsis-v" />
+                      </DropdownToggle>
+                      <DropdownMenu className="dropdown-menu-arrow" right>
+                        <DropdownItem
+                          onClick={() =>
+                            removeTeamMember(projectId, user.user_id)
+                          }
+                        >
+                          Remove Team Member
+                        </DropdownItem>
+                      </DropdownMenu>
+                    </UncontrolledDropdown>
+                  )}
                 </td>
               </tr>
             );
