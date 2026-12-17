@@ -30,11 +30,11 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 
 - **Accounts**: sign up and log in. Passwords are hashed with bcrypt, and the API issues a JSON Web Token (JWT) on login. Every endpoint except sign-up and login requires that token.
 - **Roles**: every user is an admin, a project manager or a developer, and new accounts are always developers. See [Roles and permissions](#roles-and-permissions).
-- **Projects**: admins and project managers create, edit and delete projects, and pick each project's team.
-- **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, then assign developers to them.
+- **Projects**: admins and project managers create projects and pick each project's team. Only a project's team (and admins) can open it.
+- **Tickets**: log tickets with a type (bug, error, feature request and more), a priority, a status and a time estimate, and assign people from the project's team.
 - **Comments**: discuss a ticket in its comment thread. Only a comment's author can edit it.
-- **Dashboard**: a list of all projects, plus charts of your own tickets by type, priority and status, with a count for each.
-- **My tickets**: every ticket you have opened, across all projects, with how long each has been outstanding.
+- **Dashboard**: the projects you're on (admins see every project), plus charts of your own tickets by type, priority and status, with a count for each.
+- **My tickets**: every ticket you have opened, across your projects, with how long each has been outstanding.
 - **Profile**: view your details and upload a profile photo (PNG, JPEG, GIF or WebP, up to 5 MB, stored in Firebase Storage). Until then, your initials are shown.
 - **Administration**: admins can edit any user's details and role, and remove users.
 
@@ -48,18 +48,23 @@ The screenshots use the demo data from `npm run db:seed` (see [Getting started](
 
 ## Roles and permissions
 
-Admins manage people; project managers manage the work; developers work on tickets.
+Admins manage people and can step into any project; project managers run the projects they're on; developers work on tickets.
+
+Each project has a team, and only its team can see it. Admins see every project.
 
 | | Admin | Project manager | Developer |
 | --- | :---: | :---: | :---: |
-| View projects, teams, tickets and comments | ✓ | ✓ | ✓ |
-| Create and edit tickets, assign developers, comment | ✓ | ✓ | ✓ |
-| Delete tickets and comments | Any | Any | Their own |
-| Create, edit and delete projects | ✓ | ✓ | |
-| Add and remove team members | ✓ | ✓ | |
-| Manage users and roles (Administration page) | ✓ | | |
+| See a project, its team, tickets and comments | Every project | Projects they're on | Projects they're on |
+| Create tickets and comment | Every project | Projects they're on | Projects they're on |
+| Edit a ticket and its assignees | Any | Any, on projects they're on | Tickets they opened or are assigned to |
+| Delete tickets and comments | Any | Any, on projects they're on | Their own |
+| Create projects | ✓ | ✓, and they join its team | |
+| Edit and delete projects, add and remove team members | Every project | Projects they're on | |
+| See everyone's details and change roles (Administration page) | ✓ | | |
 
-The API checks these rules on every request, reading the user's role from the database. The interface also hides the buttons you can't use, but that is only for convenience: changing the role stored in the browser gets you nothing.
+Only a comment's author can edit it, and only people on a project's team can be assigned to its tickets.
+
+The API checks these rules on every request, reading the user's role and the project's team from the database. With each project, ticket and comment it sends what the signed-in user may do with it (`can_manage`, `can_edit`, `can_delete`), and the interface uses that to hide the buttons you can't use. That is only for convenience: the API refuses the request either way, and changing the role stored in the browser gets you nothing.
 
 ## Tech stack
 
@@ -81,7 +86,7 @@ Ladybug/
 │   ├── roles.js            The roles, and which of them manage projects
 │   ├── routes/             URL → controller mapping, one file per resource
 │   ├── controllers/        Request handlers and SQL queries
-│   ├── middleware/         Login (JWT) and role checks
+│   ├── middleware/         Login (JWT), role and project-team checks
 │   └── db/
 │       ├── schema.sql      Database tables
 │       └── setup.js        Creates the database and applies the schema
@@ -144,7 +149,7 @@ This adds four projects with teams, tickets and comments, and an account for eac
 | Project manager | `manager@example.com`   |
 | Developer       | `developer@example.com` |
 
-Run it again to reset the demo data, or run `npm run db:seed -- --remove` to remove it. It never touches other accounts or projects.
+The project manager and the developer are each on two of the four projects, so signing in as them shows what a team member sees. Run it again to reset the demo data, or run `npm run db:seed -- --remove` to remove it. It never touches other accounts or projects.
 
 ### 3. Set up the frontend
 
@@ -266,44 +271,45 @@ erDiagram
     }
 ```
 
-Deleting a project also deletes its tickets, their comments and assignments, and the project's team list.
+Deleting a project also deletes its tickets, their comments and assignments, and the project's team list. Removing someone from a project's team also unassigns them from its tickets.
+
+A project is saved together with its team, and a ticket with its assignees, in one transaction: if any part fails, nothing changes.
 
 ## API reference
 
-All endpoints are under `/api`. Every endpoint except sign-up and login needs the JWT from login in a `token` request header. Without a valid token the API answers `401`, and without the required role it answers `403`.
+All endpoints are under `/api`. Every endpoint except sign-up and login needs the JWT from login in a `token` request header. Without a valid token the API answers `401`, and without the required role, or to someone not on the project's team, it answers `403`.
+
+In the table, **its team** means the project's team and admins, and **the project's managers** means admins and the project managers on its team.
 
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
 | POST   | `/auth/register` | Create an account (always as a developer); passwords need at least 8 characters |
 | POST   | `/auth/login` | Log in; returns a token and the user's role |
-| GET    | `/users` | List all users |
+| GET    | `/users` | **Admins and project managers.** List everyone (project managers get only names and emails) |
 | GET    | `/users/:id` | The signed-in user's profile (the token decides which user) |
 | PATCH  | `/users/:id` | Update the signed-in user's profile photo (only a Firebase Storage link is accepted) |
 | PUT    | `/users/:id` | **Admin only.** Update a user's details and role |
 | DELETE | `/users/:id` | **Admin only.** Delete a user who has no tickets or comments |
-| GET    | `/projects` | List all projects |
-| POST   | `/projects` | **Admins and project managers.** Create a project |
-| GET    | `/projects/:id` | Get one project |
-| PUT    | `/projects/:id` | **Admins and project managers.** Update a project's name and description |
-| DELETE | `/projects/:id` | **Admins and project managers.** Delete a project and everything in it |
-| GET    | `/userProjects/:projectId` | List a project's team |
-| POST   | `/userProjects/:projectId` | **Admins and project managers.** Add a user to a project's team |
-| DELETE | `/userProjects/:projectId` | **Admins and project managers.** Remove everyone from a project's team |
-| DELETE | `/userProjects/:projectId/:userId` | **Admins and project managers.** Remove one user from a project's team |
-| GET    | `/availableUsers/:projectId` | List users who aren't on a project's team yet |
-| GET    | `/tickets` | List the signed-in user's tickets |
-| GET    | `/tickets/:projectId` | List a project's tickets |
-| POST   | `/tickets/:projectId` | Create a ticket |
-| GET    | `/tickets/:projectId/:ticketId` | Get one ticket |
-| PUT    | `/tickets/:projectId/:ticketId` | Update a ticket |
-| DELETE | `/tickets/:projectId/:ticketId` | Delete a ticket (its author, an admin or a project manager) |
-| GET    | `/devAssignments/:ticketId` | List the developers assigned to a ticket |
-| POST   | `/devAssignments/:ticketId` | Assign a developer to a ticket |
-| DELETE | `/devAssignments/:ticketId` | Unassign every developer from a ticket |
-| GET    | `/comments/:ticketId` | List a ticket's comments |
-| POST   | `/comments/:ticketId` | Add a comment |
+| GET    | `/projects` | List the projects you're on (admins: every project), each with `can_manage` |
+| POST   | `/projects` | **Admins and project managers.** Create a project, with an optional `team` (a list of user ids). A project manager is added to its team. |
+| GET    | `/projects/:id` | **Its team.** Get one project, with `can_manage` |
+| PUT    | `/projects/:id` | **The project's managers.** Update a project's name and description, and its team if `team` is sent |
+| DELETE | `/projects/:id` | **The project's managers.** Delete a project and everything in it |
+| GET    | `/userProjects/:projectId` | **Its team.** List a project's team |
+| POST   | `/userProjects/:projectId` | **The project's managers.** Add a user to a project's team |
+| DELETE | `/userProjects/:projectId/:userId` | **The project's managers.** Remove a user from a project's team and unassign them from its tickets |
+| GET    | `/availableUsers/:projectId` | **The project's managers.** List users who aren't on a project's team yet |
+| GET    | `/tickets` | List the tickets you've opened, on projects you can see |
+| GET    | `/tickets/:projectId` | **Its team.** List a project's tickets, each with `can_edit` and `can_delete` |
+| POST   | `/tickets/:projectId` | **Its team.** Create a ticket, with `assignees` (user ids from the project's team) |
+| GET    | `/tickets/:projectId/:ticketId` | **Its team.** Get one ticket, with `can_edit` and `can_delete` |
+| PUT    | `/tickets/:projectId/:ticketId` | Update a ticket and its assignees (its author, its assignees and the project's managers) |
+| DELETE | `/tickets/:projectId/:ticketId` | Delete a ticket (its author and the project's managers) |
+| GET    | `/devAssignments/:ticketId` | **Its team.** List the people assigned to a ticket |
+| GET    | `/comments/:ticketId` | **Its team.** List a ticket's comments, each with `can_delete` |
+| POST   | `/comments/:ticketId` | **Its team.** Add a comment |
 | PUT    | `/comments/:ticketId/:commentId` | Edit a comment (its author only) |
-| DELETE | `/comments/:ticketId/:commentId` | Delete a comment (its author, an admin or a project manager) |
+| DELETE | `/comments/:ticketId/:commentId` | Delete a comment (its author and the project's managers) |
 
 ## Scripts
 
