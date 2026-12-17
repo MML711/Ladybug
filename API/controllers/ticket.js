@@ -1,30 +1,53 @@
-import pool from "../connect.js";
+import pool, { transaction } from "../connect.js";
 import { MANAGER_ROLES } from "../roles.js";
+import { HttpError, sendError, toIdList } from "../http.js";
+import { ticketProblem } from "../ticket-fields.js";
 
+// Checks a ticket sent by the app, and its assignees (`assignees`, a list of
+// user ids, optional). Returns the problem to send back, if any.
+function checkTicket(body) {
+  const problem = ticketProblem(body);
+  if (problem) return { problem };
+  if (body.assignees === undefined) return { assignees: undefined };
+  const assignees = toIdList(body.assignees);
+  return assignees
+    ? { assignees }
+    : { problem: "The assignees must be a list of user ids" };
+}
+
+// Makes a ticket's assignees exactly `userIds`, inside a transaction
+// (`client`). Only people on the project's team can be assigned.
+async function setAssignees(client, ticketId, projectId, userIds) {
+  await client.query("DELETE FROM dev_assignments WHERE ticket_id = $1", [ticketId]);
+  const { rowCount } = await client.query(
+    "INSERT INTO dev_assignments (ticket_id, user_id) SELECT $1, user_id FROM user_projects WHERE project_id = $2 AND user_id = ANY($3)",
+    [ticketId, projectId, userIds]
+  );
+  if (rowCount !== userIds.length) {
+    throw new HttpError(400, "Only people on the project's team can be assigned");
+  }
+}
+
+// Creates a ticket and its assignees together.
 export const createTicket = async (req, res) => {
   const { projectId } = req.params;
-  const authorId = req.user;
-  const { title, description, priority, type, status, timeEstimate } = req.body;
+  const { title, description, priority, type, status, timeEstimate = 0 } = req.body;
+  const { problem, assignees = [] } = checkTicket(req.body);
+  if (problem) return res.status(400).json({ msg: problem });
 
   try {
-    const { rows } = await pool.query(
-      "INSERT INTO tickets (title, project_id, description, author_id, priority, type, status, time_estimate) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
-      [
-        title,
-        projectId,
-        description,
-        authorId,
-        priority,
-        type,
-        status,
-        timeEstimate,
-      ]
-    );
+    const ticket = await transaction(async (client) => {
+      const { rows } = await client.query(
+        "INSERT INTO tickets (title, project_id, description, author_id, priority, type, status, time_estimate) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
+        [title.trim(), projectId, description, req.user, priority, type, status, timeEstimate]
+      );
+      await setAssignees(client, rows[0].id, projectId, assignees);
+      return rows[0];
+    });
 
-    res.json(rows[0]);
+    res.status(201).json(ticket);
   } catch (err) {
-    console.error(`Failed to create ticket "${title}":`, err);
-    res.status(500).json({ msg: "Unable to create the ticket" });
+    sendError(res, err, `Failed to create ticket "${title}"`, "Unable to create the ticket");
   }
 };
 
@@ -61,24 +84,27 @@ export const getUserTickets = async (req, res) => {
   }
 };
 
+// Edits a ticket and, if `assignees` is given, replaces them, together.
+// The ticket must belong to the project in the URL.
 export const updateTicket = async (req, res) => {
-  const { ticketId } = req.params;
-  const { title, description, priority, type, status, timeEstimate } = req.body;
+  const { projectId, ticketId } = req.params;
+  const { title, description, priority, type, status, timeEstimate = 0 } = req.body;
+  const { problem, assignees } = checkTicket(req.body);
+  if (problem) return res.status(400).json({ msg: problem });
 
   try {
-    const { rowCount } = await pool.query(
-      "UPDATE tickets SET (title, description, priority, type, status, time_estimate) = ($1, $2, $3, $4, $5, $6) WHERE id = $7",
-      [title, description, priority, type, status, timeEstimate, ticketId]
-    );
+    await transaction(async (client) => {
+      const { rowCount } = await client.query(
+        "UPDATE tickets SET (title, description, priority, type, status, time_estimate) = ($1, $2, $3, $4, $5, $6) WHERE id = $7 AND project_id = $8",
+        [title.trim(), description, priority, type, status, timeEstimate, ticketId, projectId]
+      );
+      if (rowCount === 0) throw new HttpError(404, "Ticket not found");
+      if (assignees) await setAssignees(client, ticketId, projectId, assignees);
+    });
 
-    if (rowCount === 0) {
-      return res.status(404).json({ msg: "Ticket not found" });
-    }
-
-    res.status(201).json({ msg: `Ticket ${ticketId} updated successfully` });
+    res.json({ msg: `Ticket ${ticketId} updated` });
   } catch (err) {
-    console.error(`Failed to update ticket ${ticketId}:`, err);
-    res.status(500).json({ msg: "Unable to update the ticket" });
+    sendError(res, err, `Failed to update ticket ${ticketId}`, "Unable to update the ticket");
   }
 };
 

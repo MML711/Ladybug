@@ -44,6 +44,9 @@ const UpdateTicket = (props) => {
     const ticketId = props.ticketData.id;
 
     try {
+      // The ticket and its assignees (values.assignees) are saved together.
+      // The assignees used to be cleared and added back one request at a
+      // time, so a failure part-way lost some of them.
       const response = await API.updateTicket(projectId, ticketId, values);
 
       // On failure the form stays open, so the changes aren't lost.
@@ -52,14 +55,6 @@ const UpdateTicket = (props) => {
         alert(msg || "Couldn't save the ticket");
         return;
       }
-
-      // Replace the assignees with the ones picked now.
-      await API.removeAllDevAssignments(ticketId);
-      await Promise.all(
-        values.assignees.map((devId) =>
-          API.createDevAssignment(ticketId, { devId })
-        )
-      );
 
       props.setProjectTickets(await API.getProjectTickets(projectId));
 

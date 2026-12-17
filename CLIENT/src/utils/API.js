@@ -83,13 +83,10 @@ const API = {
   deleteTicket: (projectId, ticketId) =>
     request(`/tickets/${projectId}/${ticketId}`, { method: "DELETE" }),
 
-  // Ticket assignees
+  // Ticket assignees. They are saved with the ticket: createTicket and
+  // updateTicket take them as `assignees`, a list of user ids.
   getDevAssignments: (ticketId, abortController) =>
     request(`/devAssignments/${ticketId}`, { signal: abortController?.signal }).then(json),
-  createDevAssignment: (ticketId, devId) =>
-    request(`/devAssignments/${ticketId}`, { method: "POST", body: devId }).then(json),
-  removeAllDevAssignments: (ticketId) =>
-    request(`/devAssignments/${ticketId}`, { method: "DELETE" }),
 
   // Comments
   getTicketComments: (ticketId, abortController) =>
